@@ -4,7 +4,8 @@ import {pieces,insidePolygon,routeClearance} from './taiwan-layout.js?v=15';
 
 // Stable identities for simulated residents; participant nicknames take precedence.
 const residentNames=['美玲','志明','雅雯','佳蓉','建宏','淑芬','明哲','宜庭','秀蘭','家豪','惠如','俊傑'];
-const SEPARATION=.56,SLOT_SPACING=1.12;
+// Residents are drawn at 0.72 scale on the island, so spacing shrinks with them.
+const SEPARATION=.42,SLOT_SPACING=.82;
 export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,stations=[],onStationEvent=()=>{},terrain=pieces,circulation=routeClearance}){
  const grid=buildWalkGrid({pieces:terrain,allowed,spawn}),actors=[];
  const destinations=terrain.map(p=>grid.nodes.filter(k=>insidePolygon(...grid.point(k),p.points)));
@@ -19,7 +20,7 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
    return d>=radius&&d<radius+4.5&&Array.from({length:8},(_,j)=>j*Math.PI/4).every(a=>allowed(p[0]+Math.cos(a)*.8,p[1]+Math.sin(a)*.8,.7));
   });
   candidates.sort((a,b)=>{const score=k=>gap(grid.point(k),station.point)+(insidePolygon(...grid.point(k),terrain[i].points)?0:2)+(circulation(...grid.point(k))<.8?3:0);return score(a)-score(b);});
-  const slots=[];for(const k of candidates)if(slots.every(s=>gap(grid.point(s),grid.point(k))>=SLOT_SPACING)){slots.push(k);if(slots.length===8)break;}
+  const slots=[];for(const k of candidates)if(slots.every(s=>gap(grid.point(s),grid.point(k))>=SLOT_SPACING)){slots.push(k);if(slots.length===12)break;}
   if(!slots.length)throw new Error('No open visitor space for '+station.name);
   return slots;
  });
@@ -75,7 +76,7 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
   plan(actor);
  }
  function setCount(count){
-  count=Math.max(6,Math.min(12,Math.round(Number(count)||8)));
+  count=Math.max(6,Math.min(20,Math.round(Number(count)||8)));
   while(actors.length>count)actors.pop().avatar.dispose();
   while(actors.length<count){
    const free=grid.nodes.filter(k=>!obstacle(null)(...grid.point(k))&&actors.every(a=>gap(grid.point(k),[a.x,a.z])>=.9));
@@ -105,7 +106,7 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
    if(a.socialTimer>0){a.socialTimer-=dt;continue;}
    if(a.activityStarted){
     if(!a.socialCooldown&&a.wait>5){
-     const partner=actors.find(b=>b!==a&&b.activityStarted&&!b.socialTimer&&!b.socialCooldown&&Math.hypot(a.x-b.x,a.z-b.z)>1.12&&Math.hypot(a.x-b.x,a.z-b.z)<2.35);
+     const partner=actors.find(b=>b!==a&&b.activityStarted&&!b.socialTimer&&!b.socialCooldown&&Math.hypot(a.x-b.x,a.z-b.z)>.82&&Math.hypot(a.x-b.x,a.z-b.z)<1.8);
      if(partner){a.socialTimer=partner.socialTimer=4.2;a.socialCooldown=partner.socialCooldown=75;a.socialAction='talk';partner.socialAction='nod';a.heading=Math.atan2(partner.x-a.x,partner.z-a.z);partner.heading=a.heading+Math.PI;conversations++;onStationEvent({type:'conversation',resident:a.id,station:a.station,simMinute:Math.floor(t*.25)});continue;}
     }
     a.wait-=dt;if(a.wait>0)continue;
@@ -151,8 +152,10 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
   }
   draw(0);
  }
+ // The player stopped to chat: this resident turns to face them and talks for a few seconds, then carries on.
+ function talkTo(id,seconds=6){const a=actors.find(b=>b.id===id&&!b.remote);if(!a)return false;const p=getPlayer();a.heading=Math.atan2(p.x-a.x,p.z-a.z);a.socialTimer=seconds;a.socialAction='talk';a.socialCooldown=Math.max(a.socialCooldown||0,20);return true;}
  function greet(){const p=getPlayer();for(const a of actors)if(a.activityStarted&&Math.hypot(a.x-p.x,a.z-p.z)<3){a.heading=Math.atan2(p.x-a.x,p.z-a.z);a.avatar.wave?.();}}
  const audit=()=>({count:actors.length,moving,arrivals,distance:Math.round(distance*10)/10,invalid:actors.filter(a=>!allowed(a.x,a.z,.7)).length,reachableIslands:destinations.filter(a=>a.length).length,sharedRig:true,conversations,guests:actors.filter(a=>a.guestKind==='participant').length,controlled:actors.filter(a=>a.remote).length,filmCast:actors.filter(a=>a.guestKind==='film').length,reading:actors.filter(a=>a.activityStarted).length,longestStall:+Math.max(0,...actors.map(a=>a.stall)).toFixed(2),stationSlots:stationSlots.map(s=>s.length),reserved:actors.filter(a=>a.goal!==null).length,reroutes,yields,overlaps:actors.reduce((n,a,i)=>n+actors.slice(i+1).filter(b=>Math.hypot(a.x-b.x,a.z-b.z)<SEPARATION-.001).length,0)});
  setCount(8);
- return {update,setCount,setGuests,greet,audit,grid,samples:()=>actors.map(a=>({id:a.id,name:a.guestName||residentNames[a.id],kind:a.guestKind||'resident',controlled:!!a.remote,target:a.remote?{...a.remote}:null,x:a.x,z:a.z,heading:a.heading,travelled:a.travelled,completed:a.completed,stall:a.stall,station:a.station,goal:a.goal===null?null:grid.point(a.goal),state:a.activityStarted?'reading':a.purpose,avatar:a.avatar.audit()}))};
+ return {update,setCount,setGuests,greet,talkTo,audit,grid,samples:()=>actors.map(a=>({id:a.id,name:a.guestName||residentNames[a.id],kind:a.guestKind||'resident',controlled:!!a.remote,target:a.remote?{...a.remote}:null,x:a.x,z:a.z,heading:a.heading,travelled:a.travelled,completed:a.completed,stall:a.stall,station:a.station,goal:a.goal===null?null:grid.point(a.goal),state:a.activityStarted?'reading':a.purpose,avatar:a.avatar.audit()}))};
 }

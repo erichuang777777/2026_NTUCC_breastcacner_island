@@ -4,7 +4,7 @@ import {createCrowd} from './hope-crowd.js';
 import {buildWalkGrid} from './hope-navigation.js';
 const terrain=[{points:[[-7,-7],[7,-7],[7,7],[-7,7]]}];
 const avatar=()=>({person:{position:{set(){}},rotation:{y:0}},update(){},dispose(){},audit(){return {};}});
-test('12 residents share a station without sharing its occupied stopping points',()=>{
+test('20 residents share a station without sharing its occupied stopping points',()=>{
  let player={x:40,z:40},crowd;const visits=new Set();
  const events=[],lastCompletion=new Map();let simTime=0;
  const allowed=(x,z)=>Math.abs(x)<6.8&&Math.abs(z)<6.8&&!(Math.abs(x)<1.2&&Math.abs(z)<1.2);
@@ -13,16 +13,16 @@ test('12 residents share a station without sharing its occupied stopping points'
   assert.ok(Math.hypot(a.x-a.goal[0],a.z-a.goal[1])<.08,'must physically reach reserved position');
   if(e.type==='completed'){visits.add(e.resident);lastCompletion.set(e.resident,simTime);}events.push(e);
  }});
- crowd.setCount(12);
+ crowd.setCount(20);
  // The player occupies one requested destination throughout the first minute.
  const goal=crowd.samples()[0].goal;player={x:goal[0],z:goal[1]};
  for(let i=0;i<3600;i++){
   simTime=i*.1;if(i===600)player={x:40,z:40};crowd.update(.1,i*.1,false);
   if(i%10===0){const audit=crowd.audit();assert.equal(audit.invalid,0);assert.equal(audit.overlaps,0);
-   const goals=crowd.samples().filter(a=>a.goal);for(let j=0;j<goals.length;j++)for(let k=j+1;k<goals.length;k++)assert.ok(Math.hypot(goals[j].goal[0]-goals[k].goal[0],goals[j].goal[1]-goals[k].goal[1])>=1.119);
+   const goals=crowd.samples().filter(a=>a.goal);for(let j=0;j<goals.length;j++)for(let k=j+1;k<goals.length;k++)assert.ok(Math.hypot(goals[j].goal[0]-goals[k].goal[0],goals[j].goal[1]-goals[k].goal[1])>=.819);
   }
  }
- assert.equal(visits.size,12,'every resident must complete a visit, not just keep moving');
+ assert.equal(visits.size,20,'every resident must complete a visit, not just keep moving');
  assert.ok(events.length>40);
  for(const completedAt of lastCompletion.values())assert.ok(simTime-completedAt<90,'no resident starves while the station is at capacity');
  assert.ok(crowd.samples().filter(a=>a.goal).every(a=>a.stall<30),'travelling residents must recover from obstructions');

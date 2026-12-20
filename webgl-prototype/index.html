@@ -1,1 +1,54 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=taiwan-study.html"><title>臺大癌醫・希望之島</title></head><body><a href="taiwan-study.html">開啟希望島</a></body></html>
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#edf1e8"><title>臺大癌醫・希望之島</title>
+<link rel="stylesheet" href="hope-management.css?v=23">
+<style>
+.entry-main{max-width:1120px;margin:auto;padding:34px clamp(16px,4vw,48px) 60px}
+.entry-head{text-align:center;margin-bottom:28px}.entry-head small{letter-spacing:.2em;font-size:11px;color:var(--muted)}.entry-head p{margin:6px auto 0;color:var(--muted)}
+.entries{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.entry{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;text-decoration:none;color:var(--ink);box-shadow:0 10px 30px #30504512;transition:transform .15s,box-shadow .15s}
+a.entry:hover{transform:translateY(-3px);box-shadow:0 16px 36px #30504522}
+.entry .icon{font-size:34px;line-height:1}.entry h2{margin:12px 0 6px}.entry p{margin:0 0 16px;color:var(--muted);font-size:15px}.entry .go{margin-top:auto;font-weight:650;color:var(--green)}
+.entry.journey{grid-column:1/-1;background:linear-gradient(120deg,#fffdf5,#f6ece9)}
+.journey-body{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:24px;align-items:start}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:10px;counter-reset:step}
+.steps li{counter-increment:step;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:14px}
+.steps li:before{content:counter(step);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--rose);color:#fff;font-weight:700;font-size:13px;margin-bottom:6px}
+.steps strong{display:block}.steps span{color:var(--muted);font-size:13px}
+.journey-actions{display:flex;gap:10px;flex-wrap:wrap}.journey-actions .primary{background:var(--rose);border-color:var(--rose)}
+#event-status{font-size:13px;color:var(--muted);margin:10px 0 0}
+.free{text-align:center;margin-top:22px;font-size:14px}
+@media(max-width:860px){.entries{grid-template-columns:1fr}.journey-body{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.entry.journey{order:-1}}
+</style></head><body>
+<main class="entry-main">
+ <header class="entry-head"><small>NTUCC ・ ISLANDS OF HOPE</small><h1>臺大癌醫・乳癌希望之島</h1><p>請選擇你要使用的入口。</p></header>
+ <div class="entries">
+  <section class="entry journey" aria-labelledby="journey-title">
+   <div class="journey-body">
+    <div><div class="icon" aria-hidden="true">🏝️</div><h2 id="journey-title">病友沉浸式互動</h2><p>用手機設定自己的島民，走進希望島，一站一站認識治療旅程。</p>
+     <div class="journey-actions"><a id="journey-start" class="button primary" href="event-join.html">開始：設定我的角色</a></div><p id="event-status" aria-live="polite">正在確認今天的活動…</p></div>
+    <ol class="steps" aria-label="參加順序">
+     <li><strong>加入今日活動</strong><span>掃描現場 QR Code 或在這裡選擇活動</span></li>
+     <li><strong>設定角色</strong><span>髮型、衣服顏色與配件</span></li>
+     <li><strong>走進希望島</strong><span>手機變成搖桿與第一人稱視角</span></li>
+     <li><strong>闖關學習</strong><span>走到各站，閱讀衛教並回答三題</span></li>
+     <li><strong>點亮願望</strong><span>完成後許下一個願望</span></li>
+    </ol>
+   </div>
+  </section>
+  <a class="entry" href="island-projection.html"><div class="icon" aria-hidden="true">📽️</div><h2>大螢幕投影</h2><p>現場投影專用。全螢幕顯示希望島、所有參加者與願望星空。</p><span class="go">開啟投影畫面 →</span></a>
+  <a class="entry" href="wish.html"><div class="icon" aria-hidden="true">✨</div><h2>許願</h2><p>寫下願望，化成星星飛上大螢幕的夜空。願望內容只有自己看得到。</p><span class="go">我要許願 →</span></a>
+  <a class="entry" href="wish.html?mode=fulfil"><div class="icon" aria-hidden="true">🌠</div><h2>還願</h2><p>願望實現了嗎？回來還願，讓你的星星化成流星，分享好消息。</p><span class="go">我要還願 →</span></a>
+ </div>
+ <p class="free"><a href="taiwan-study.html">不參加活動，只想自由逛島 →</a></p>
+</main>
+<script type="module">
+// Point the journey straight at today's event when there is exactly one; otherwise the join page lists them.
+const status=document.getElementById('event-status'),start=document.getElementById('journey-start');
+try{
+ const response=await fetch('/api/events/today',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();
+ const {events}=await response.json();
+ if(events.length===1){start.href='resident-setup.html?event='+encodeURIComponent(events[0].id);status.textContent='今天的活動：'+events[0].title;}
+ else status.textContent=events.length?`今天有 ${events.length} 場活動，下一步請選擇要參加的場次。`:'今天沒有開放中的活動；仍可先設定角色或自由逛島。';
+}catch{status.textContent='暫時無法確認今天的活動，按下開始後會再試一次。';}
+</script>
+</body></html>

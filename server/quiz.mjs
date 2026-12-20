@@ -1,10 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {requireValue as need} from './validation.mjs';
-export async function recordAnswer({q,participant,event,input,progress,today}){
+export async function recordAnswer({q,participant,event,input,progress,today,gate}){
  const requestId=input.attemptId||randomUUID();need(typeof requestId==='string'&&/^[A-Za-z0-9_-]{16,100}$/.test(requestId),'作答識別碼錯誤。');
  const prior=(await q('SELECT question_index,choice,response FROM quiz_attempts WHERE participant_id=$1 AND request_id=$2',[participant.id,requestId])).rows[0];
  if(prior){need(prior.question_index===input.index&&prior.choice===input.choice,'重送的答案內容不同。',409);return JSON.parse(prior.response);}
- const questions=JSON.parse(event.questions),index=participant.progress;need(index<questions.length,'已完成全部題目。',409);need(input.index===index,'進度已更新，請重新載入。',409);need(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<questions[index].choices.length,'請選擇答案。');
+ const questions=JSON.parse(event.questions),index=participant.progress;need(index<questions.length,'已完成全部題目。',409);need(input.index===index,'進度已更新，請重新載入。',409);need(Number.isInteger(input.choice)&&input.choice>=0&&input.choice<questions[index].choices.length,'請選擇答案。');await gate?.();
  const previous=(await q('SELECT id FROM quiz_attempts WHERE participant_id=$1 AND question_index=$2 LIMIT 1',[participant.id,index])).rows.length;
  const correct=input.choice===questions[index].answer,next=index+Number(correct),at=new Date().toISOString();
  const row=(await q('UPDATE participants SET progress=$1,attempts=attempts+1,completed_at=$2 WHERE id=$3 RETURNING *',[next,next===questions.length?at:null,participant.id])).rows[0];

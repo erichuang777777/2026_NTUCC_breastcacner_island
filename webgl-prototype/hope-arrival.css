@@ -1,0 +1,9 @@
+/* Arrival / stage-clear banner shared by the island page and the phone controller: a full-width band that fades at both ends. */
+.arrival-banner{position:fixed;inset:18% 0 auto 0;width:auto;max-width:none;margin:0;border:0;overflow:visible;gap:4px;justify-items:center;padding:14px 24px 16px;pointer-events:none;text-align:center;color:#fffdf5;background:linear-gradient(90deg,transparent,#24443bf2 30%,#24443bf2 70%,transparent);text-shadow:0 2px 10px #0006}
+.arrival-banner:popover-open{display:grid;animation:arrival-banner 2.6s ease both}
+.arrival-banner::backdrop{background:none}
+.arrival-banner span{font-size:13px;font-weight:650;letter-spacing:.3em;color:#ffd98a}
+.arrival-banner strong{font-size:clamp(30px,5vw,56px);letter-spacing:.14em;line-height:1.15}
+@keyframes arrival-banner{0%{opacity:0;transform:scale(1.14)}12%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
+@media(max-width:600px){.arrival-banner{inset-block-start:10%;background:#24443bf5}}
+@media(prefers-reduced-motion:reduce){.arrival-banner:popover-open{animation:none}}

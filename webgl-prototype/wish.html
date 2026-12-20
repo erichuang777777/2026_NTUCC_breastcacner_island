@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1f3346"><title>許願・還願｜臺大癌醫・希望之島</title>
+<link rel="stylesheet" href="hope-management.css?v=23">
+<style>
+body{background:linear-gradient(#1b2d3f,#355466) fixed;min-height:100vh}
+.wish-main{max-width:560px;margin:auto;padding:22px 18px 60px}
+.wish-top{color:#fdf6e3;text-align:center;padding:10px 0 18px}.wish-top a{color:#fdf6e3;font-size:14px}
+.wish-top h1{color:#fff8e8;margin:10px 0 6px}.wish-top p{margin:0 auto;color:#e3e9ee;font-size:14px}
+.sky{font-size:30px;letter-spacing:12px;opacity:.85}
+.mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#ffffff26;border-radius:14px;padding:5px;margin:0 0 16px}
+.mode-tabs a{display:block;text-align:center;padding:10px;border-radius:10px;color:#fdf6e3;text-decoration:none;font-weight:600}
+.mode-tabs a[aria-current=page]{background:#fffdf5;color:var(--green)}
+.card{background:var(--paper);border-radius:18px;padding:22px;box-shadow:0 14px 38px #13253226}
+.card h2{margin-bottom:6px}.card .hint{margin:0 0 12px;color:var(--muted);font-size:14px}
+textarea{min-height:120px}.count{text-align:right;font-size:12px;color:var(--muted);margin-top:4px}
+.actions{margin-top:18px}.actions button{width:100%;min-height:50px;font-size:17px}
+.done{text-align:center}.done .star{font-size:46px}
+.wish-row{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.wish-row p{margin:0;white-space:pre-wrap;word-break:break-word}.wish-row small{color:var(--muted);white-space:nowrap}
+.wish-row button{white-space:nowrap;background:var(--rose);border-color:var(--rose);color:white}
+#message{margin-top:14px;font-size:14px}#message:empty{display:none}
+.key-card{margin-top:18px;padding:16px;border-radius:14px;background:#f5f0e4;text-align:center}.key-card h3{margin:0 0 4px;font-size:15px}.key-card p{margin:4px 0;font-size:13px;color:var(--muted)}
+.wish-key{font:700 26px/1.3 ui-monospace,Menlo,monospace;letter-spacing:2px;color:var(--ink);margin:8px 0;user-select:all}
+.key-actions{display:grid;gap:8px;margin-top:12px}.key-actions button,.key-actions select{width:100%;min-height:44px}.remind{display:grid;grid-template-columns:1fr 1.3fr;gap:8px}
+.claim{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.claim summary{cursor:pointer;font-weight:600}.claim form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.claim input{text-transform:uppercase;letter-spacing:1px}
+</style></head><body>
+<main class="wish-main">
+<header class="wish-top"><a href="index.html">← 回到入口</a><div class="sky" aria-hidden="true">✦ ✧ ✦</div><h1 id="title">許下一個願望</h1><p id="subtitle">寫下你的願望，它會化成星星，出現在希望島大螢幕的夜空。</p></header>
+<nav class="mode-tabs" aria-label="許願或還願"><a href="wish.html" data-mode="make">✨ 許願</a><a href="wish.html?mode=fulfil" data-mode="fulfil">🌠 還願</a></nav>
+
+<section id="make" class="card" hidden>
+ <form id="wish-form">
+  <h2>我的願望</h2><p class="hint">只有你看得到願望內容；大螢幕上只會出現一顆星星，不會顯示文字。不需要留下姓名或電話。</p>
+  <label for="wish-text">想對未來的自己或家人說什麼？</label>
+  <textarea id="wish-text" maxlength="200" required placeholder="例如：希望明年春天一起去看海"></textarea><div class="count"><span id="count">0</span> / 200</div>
+  <label for="wish-island">把星星放在哪座島的上空？</label><select id="wish-island"></select>
+  <div class="actions"><button class="primary" type="submit">點亮我的願望星</button></div>
+ </form>
+ <div id="made" class="done" hidden><div class="star" aria-hidden="true">🌟</div><h2>願望已經飛上天空</h2><p>抬頭看看大螢幕的夜空，你的星星正在閃爍。<br>願望實現的那天，記得回來「還願」，讓它化成流星。</p><div id="key-card" class="key-card" hidden><h3>🔑 你的還願碼</h3><div class="wish-key" data-key></div><p>換手機或清除瀏覽資料後，輸入這組碼就能找回願望。<br>請截圖或存成圖片，不需要給別人看。</p>
+  <div class="key-actions"><button id="save-card" type="button">🖼️ 存成願望小卡圖片</button><div class="remind"><select id="remind-after" aria-label="多久後提醒"><option value="3">3 個月後</option><option value="6" selected>半年後</option><option value="12">一年後</option></select><button id="add-calendar" type="button">📅 加到行事曆提醒</button></div><button id="copy-link" type="button">🔗 複製還願連結</button></div></div>
+  <div class="actions"><button id="again" type="button">再許一個願望</button></div></div>
+</section>
+
+<section id="fulfil" class="card" hidden>
+ <h2>還願</h2><p class="hint">願望實現了嗎？按下「還願」，你的星星會在大螢幕上化成一道流星，把好消息分享給島上的大家。</p>
+ <div id="wish-list" aria-live="polite"><p class="hint">正在連接希望星空…</p></div>
+ <div id="my-key" class="key-card" hidden><h3>🔑 我的還願碼</h3><div class="wish-key" data-key></div><p>在別支手機輸入這組碼，就能看到這些願望。</p></div>
+ <details class="claim" id="claim"><summary>換了手機？輸入還願碼找回願望</summary><form id="claim-form"><input id="claim-key" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="XXXX-XXXX-XXXX" aria-label="還願碼" required><button class="primary" type="submit">找回</button></form></details>
+</section>
+<p id="message" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="wish.js?v=2"></script>
+</body></html>

@@ -101,7 +101,7 @@ export function buildLandscapes({island,material,mesh,box,ball,cylinder,collider
    for(const x of [-.49,.49])ball(parent,green,x,.52,.35,.17,.24,.17);
   }
   for(const x of [-.55,.55]){box(parent,timber,x,.83,.85,.08,.24,.08);ball(parent,entryLamp,x,.91,.88,.07,.10,.07);}
-  const pool=mesh(new THREE.CircleGeometry(.62,32),poolMaterial,parent,0,.122,1.02);pool.rotation.x=-Math.PI/2;pool.scale.set(1,.65,1);pool.castShadow=false;pool.receiveShadow=false;
+  const pool=mesh(new THREE.CircleGeometry(.95,32),poolMaterial,parent,0,.122,1.02);pool.rotation.x=-Math.PI/2;pool.scale.set(1,.65,1);pool.castShadow=false;pool.receiveShadow=false;
   // A readable department plaque belongs to the facade rather than floating over the island.
   volume(0,.42,.76,.34,.66,.06,timber);volume(0,.44,.80,.26,.54,.025,litGlass);ball(parent,brass,.10,.4,.83,.025);
   volume(0,.93,.76,1.24,.26,.10,accent);
@@ -159,13 +159,28 @@ export function buildLandscapes({island,material,mesh,box,ball,cylinder,collider
   // Planter borders and small flower clusters add close-range detail without blocking paths.
   for(let k=0;k<6;k++){
    const v=bandV(p.row,.14+(k%6)*.14),u=p.col?seamAt(v)+(1-seamAt(v))*.88:seamAt(v)*.12,[fx,fz]=mapPoint(u,v);
-   if(!free([fx,fz],.08))continue;
-   ball(island,green,fx,.76,fz,.10,.07,.10);for(let j=0;j<3;j++)ball(island,material('petal-'+i,theme.color),fx+Math.cos(j*2.1)*.05,.82,fz+Math.sin(j*2.1)*.05,.035,.025,.035);
+   if(!free([fx,fz],.42))continue;
+   const petal=material('petal-'+i,theme.color);
+   for(let j=0;j<5;j++){
+    const angle=j*2.4+i,spread=.13*Math.sqrt(j),r=.17-j*.017;
+    const x=fx+Math.cos(angle)*spread,z=fz+Math.sin(angle)*spread;
+    ball(island,green,x,.72,z,r,r*.86,r);
+    ball(island,j%3?petal:ivory,x,.72+r*.85,z,.063,.048,.063);
+   }
   }
  }
  // Follow the actual coastline with surf and intermittent rounded boulders.
  const surfPoints=coastline.map(([x,z])=>new THREE.Vector3(x,-.52,z));const surf=mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(surfPoints,true),600,.025,4,true),material('surf','#d7ece3'),island);surf.castShadow=false;
- for(let i=0;i<coastline.length-1;i+=4){const [x,z]=coastline[i],o=mesh(new THREE.DodecahedronGeometry(.11+(i%3)*.035,1),stone,island,x,-.14,z);o.scale.set(1,.7,.8);o.rotation.set(i*.17,i*.4,0);}
- function setNightAmount(value){nightAmount=Math.max(0,Math.min(1,value));nightMaterials.forEach(({material,strength})=>material.emissiveIntensity=strength*nightAmount);poolMaterial.opacity=.22*nightAmount;}
+ const reef=new THREE.DodecahedronGeometry(1);
+ for(let i=0;i<coastline.length-1;i+=3){
+  const [x,z]=coastline[i];
+  if(Math.sin(x*1.4+z*.6)<-.3)continue;
+  for(let j=0;j<3;j++){
+   const angle=i*2.4+j*2.1,r=(.46+.13*Math.cos(i))*(1-j*.22);
+   const o=mesh(reef,stone,island,x+Math.cos(angle)*j*.32,-.42,z+Math.sin(angle)*j*.32);
+   o.scale.set(r,r*.82,r*.84);o.rotation.set(i*.17,angle,.3);
+  }
+ }
+ function setNightAmount(value){nightAmount=Math.max(0,Math.min(1,value));nightMaterials.forEach(({material,strength})=>material.emissiveIntensity=strength*nightAmount);poolMaterial.opacity=.4*nightAmount;}
  return {anchors,npcModels,setNightAmount,audit:()=>({buildings:anchors.length,litBuildings:nightAmount>.1?anchors.length:0,windows:windowCount,entranceLamps:anchors.length*2,nightAmount})};
 }

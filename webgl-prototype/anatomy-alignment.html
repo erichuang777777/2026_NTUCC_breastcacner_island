@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>頭部解剖對位｜希望之島</title>
+<link rel="stylesheet" href="character-study.css">
+<style>
+main{max-width:1440px}#status{position:static;margin:12px 0;pointer-events:auto}.alignment-stage{position:relative;width:100%;aspect-ratio:1920/1047;background:#e0e7df;border-radius:12px;overflow:hidden}.alignment-stage canvas,.alignment-stage img,.alignment-stage svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.alignment-stage img,.alignment-stage svg{pointer-events:none}.alignment-stage img{opacity:.45}.alignment-stage svg{overflow:visible}.legend{font-size:14px;line-height:1.8}.toolbar label{display:flex;align-items:center;gap:8px}.toolbar input[type=range]{width:140px}.error{color:#9a3040}.source{font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<header><div><h1>頭部解剖對位</h1><p>以耳道、眼角與下巴校準同一個側面視角。</p></div><a href="character-study.html">返回肖像比對</a></header>
+<main><div class="toolbar" aria-label="解剖對位工具">
+<label>模型版本 <select id="version"><option value="director-v24">頭肩位置修正 v24</option><option value="director-v23">多角度頭頸重建 v23</option><option value="director-v22">解剖對位修訂 v22</option><option value="director-v21">修訂前 v21</option></select></label>
+<button id="overlay" aria-pressed="true">疊合參考</button><button id="model-only">只看院長</button><button id="reference-only">只看參考</button>
+<label>參考透明度 <input id="opacity" type="range" min="0" max="100" value="45"><output id="opacity-value">45%</output></label>
+<button id="clay" aria-pressed="false">檢查素模</button><button id="original" aria-pressed="false">查看未去背原圖</button>
+<label><input id="guides" type="checkbox" checked>解剖標點</label><button id="capture" disabled>下載對位圖</button>
+</div>
+<div class="alignment-stage"><canvas id="alignment" aria-label="與側面解剖參考對齊的院長立體頭部"></canvas><img id="reference" src="assets/character-study/anatomy/reference-cutout.png" alt="已去背的側面頭頸參考"><svg id="landmarks" viewBox="0 0 1920 1047" aria-label="解剖對位標點"></svg></div>
+<p id="status" role="status">正在載入頭部…</p>
+<p class="legend">青色：參考標點。玫瑰色：院長標點。連線顯示兩者差距。先校準視角與等比例尺度，再比較後腦、下顎與頸部輪廓；不同人物的鼻型與下巴不會完全重合。</p>
+<p class="source">參考：<a href="https://www.turbosquid.com/3d-models/3d-mike-human-head-neutral-1620368" target="_blank" rel="noreferrer">TurboSquid 頭部展示圖</a>。僅供本機結構比對；掃描帽不等於顱骨表面。去背圖僅輔助觀看，標點依未修改原圖量測。</p>
+</main><script type="module" src="anatomy-alignment.js"></script></html>

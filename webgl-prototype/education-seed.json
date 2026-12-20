@@ -3,210 +3,270 @@
     {
       "id": 0,
       "name": "病理科",
-      "lesson": "認識病理報告",
-      "reflection": "整理想了解的報告名詞",
+      "lesson": "看懂病理報告",
+      "reflection": "找出報告上最想請團隊說明的名詞",
       "status": "draft",
       "items": [
         {
-          "title": "認識病理報告",
-          "body": "整理想了解的報告名詞。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "病理報告在說什麼？五個重點",
+          "summary": "病理報告是治療計畫的起點。先認識報告上最常出現的五項資訊。",
+          "body": "病理科醫師會在顯微鏡下檢查切片或手術取下的組織，把結果寫成病理報告。報告常見的重點有：\n\n・類型：原位癌（癌細胞還在乳管或乳小葉內）或侵襲癌（已長到周圍組織）。\n・腫瘤大小：通常以公分表示。\n・分級（1 到 3 級）：癌細胞和正常乳房細胞的差異程度；級數越高，通常生長越快。\n・淋巴結：是否在腋下淋巴結找到癌細胞、有幾顆。\n・切緣：手術切下的組織邊緣是否乾淨，沒有癌細胞。\n\n分級和分期是兩件事：分級看細胞的樣子，分期則綜合腫瘤大小、淋巴結與是否轉移。治療計畫會把這些資訊和生物標記一起考量。",
+          "source": "美國癌症協會：看懂乳癌病理報告 https://www.cancer.org/treatment/understanding-your-diagnosis/tests/understanding-your-pathology-report/breast-pathology/breast-cancer-pathology.html\nBreastcancer.org：如何閱讀乳癌病理報告 https://www.breastcancer.org/pathology-report"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "ER、PR、HER2、Ki-67 是什麼？",
+          "summary": "這幾個縮寫是乳癌的生物標記，會影響哪些藥物可能有幫助。",
+          "body": "・ER／PR（荷爾蒙受體）：癌細胞帶有雌激素或黃體素受體，其中一項陽性就稱為荷爾蒙受體陽性。這類乳癌通常適合荷爾蒙治療。\n・HER2：一種促進細胞生長的蛋白質。免疫染色 3+，或 2+ 且 FISH 檢測陽性，稱為 HER2 陽性，可考慮 HER2 標靶治療。染色 1+，或 2+ 但 FISH 陰性，近年稱為「HER2 低表現」。\n・Ki-67：代表正在分裂的癌細胞比例，數值越高表示生長越活躍。不同實驗室的結果可能有差異，並不是每份報告都會列出。\n・三陰性：ER、PR、HER2 三項都是陰性。\n\n這些結果沒有「好壞」的單一答案，重點是幫助團隊替您選擇合適的治療。",
+          "source": "美國國家癌症研究所：乳癌生物標記檢測 https://www.cancer.gov/types/breast/diagnosis/breast-cancer-biomarker-tests\n美國癌症協會：乳癌 HER2 狀態 https://www.cancer.org/cancer/types/breast-cancer/understanding-a-breast-cancer-diagnosis/breast-cancer-her2-status.html\n美國癌症協會：看懂乳癌病理報告 https://www.cancer.org/treatment/understanding-your-diagnosis/tests/understanding-your-pathology-report/breast-pathology/breast-cancer-pathology.html"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "病理科門診提問卡",
+          "summary": "帶著報告，請團隊用您聽得懂的方式說明。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我的乳癌是原位癌還是侵襲癌？分級是第幾級？\n2. 荷爾蒙受體（ER／PR）和 HER2 的結果是什麼？這代表哪些治療可能適合我？\n3. 淋巴結和手術切緣的結果如何？\n4. 還有哪些檢驗結果尚未出來？大約什麼時候會知道？\n5. 我可以拿到一份病理報告的影本嗎？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國癌症協會：看懂乳癌病理報告 https://www.cancer.org/treatment/understanding-your-diagnosis/tests/understanding-your-pathology-report/breast-pathology/breast-cancer-pathology.html\n美國國家癌症研究所：乳癌生物標記檢測 https://www.cancer.gov/types/breast/diagnosis/breast-cancer-biomarker-tests"
         }
       ]
     },
     {
       "id": 1,
       "name": "影像醫學",
-      "lesson": "了解檢查安排",
-      "reflection": "準備檢查前的問題",
+      "lesson": "認識乳房影像檢查",
+      "reflection": "確認自己的篩檢資格與下次檢查時間",
       "status": "draft",
       "items": [
         {
-          "title": "了解檢查安排",
-          "body": "準備檢查前的問題。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "乳房X光攝影篩檢：40 至 74 歲，每 2 年 1 次",
+          "summary": "臺灣自 114 年起擴大補助，40 至 74 歲女性每 2 年可接受 1 次乳房X光攝影篩檢。",
+          "body": "乳房X光攝影（乳房攝影）可以發現摸不到的微小腫瘤與鈣化點，是目前有實證支持的乳癌篩檢工具。\n\n・補助對象：自民國 114 年 1 月起，40 至 74 歲女性，每 2 年 1 次。\n・怎麼查：可用「全民健保快易通｜健康存摺」App 查詢篩檢資格與鄰近的合格院所，或洽各地衛生局（所）。\n・帶什麼：健保卡。\n・成效：國民健康署引用國內研究指出，每 2 年 1 次乳房X光攝影可降低約 41% 的乳癌死亡率。\n\n即使篩檢結果正常，之後若摸到硬塊、乳頭有異常分泌物或皮膚凹陷，仍應盡快就醫，不必等到下一次篩檢。",
+          "source": "衛生福利部：乳房X光攝影篩檢擴大至40至74歲 https://mohw.gov.tw/cp-2704-81672-1.html\n國民健康署：乳癌防治 https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=614&pid=1124\n國民健康署：乳房 X 光攝影檢查 https://www.hpa.gov.tw/5020/20325/n"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "乳房攝影、超音波、磁振造影，各自看什麼？",
+          "summary": "三種檢查各有用途，互相搭配而不是互相取代。",
+          "body": "・乳房X光攝影：擅長發現微小鈣化點，是無症狀女性的常規篩檢工具。\n・乳房超音波：沒有輻射，適合進一步評估摸到的硬塊，或在乳房組織較緻密時作為輔助；但對無症狀的一般女性，不能一概取代乳房X光攝影。\n・乳房磁振造影（MRI）：由醫師依個人風險或病情需要安排，例如評估病灶範圍。\n\n影像發現異常不等於罹癌。醫師可能會安排加照、超音波或切片檢查來確認，等待結果時感到緊張是很自然的，可以先把問題記下來。",
+          "source": "國民健康署：乳房超音波可否取代乳房攝影？ https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=127&pid=13263\n國民健康署：乳房 X 光攝影檢查 https://www.hpa.gov.tw/5020/20325/n"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "檢查前準備與影像醫學提問卡",
+          "summary": "做好小準備，檢查會更順利，也比較不會不舒服。",
+          "body": "檢查前的準備：\n\n・盡量避開月經前後乳房較脹痛的時期。\n・檢查當天，乳房和腋下不要塗抹爽身粉、止汗劑或乳液，以免影響影像。\n・穿著上下分開的衣服，方便更衣。\n・如果以前在其他醫院做過乳房影像檢查，可帶著報告或影像供比對。\n・乳房攝影需要短暫夾壓乳房，會有些緊繃感；若很不舒服，請當場告訴放射師。\n\n可以帶去門診的問題：\n\n1. 我符合公費篩檢資格嗎？下次應該什麼時候檢查？\n2. 我的乳房組織是否較緻密？需要加做超音波嗎？\n3. 報告上的結果代表什麼？需要追蹤還是進一步檢查？\n4. 檢查結果多久會出來？怎麼通知我？",
+          "source": "衛生福利部：乳房X光攝影檢查注意事項 https://mohw.gov.tw/cp-2704-82698-1.html\n國民健康署：乳房 X 光攝影檢查 https://www.hpa.gov.tw/5020/20325/n\n衛生福利部：乳房X光攝影篩檢擴大至40至74歲 https://mohw.gov.tw/cp-2704-81672-1.html"
         }
       ]
     },
     {
       "id": 2,
       "name": "腫瘤內科",
-      "lesson": "整理門診問題",
-      "reflection": "記錄想和團隊討論的事",
+      "lesson": "認識全身性治療",
+      "reflection": "整理想和腫瘤內科團隊討論的事",
       "status": "draft",
       "items": [
         {
-          "title": "整理門診問題",
-          "body": "記錄想和團隊討論的事。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "全身性治療有哪些？",
+          "summary": "化學治療、荷爾蒙治療、標靶治療與免疫治療，會依乳癌的特性搭配使用。",
+          "body": "手術和放射治療屬於「局部治療」；透過血液作用到全身的藥物則稱為「全身性治療」，主要有四類：\n\n・化學治療：腫瘤分級較高、淋巴結有癌細胞、HER2 陽性或三陰性時，較可能建議使用。可能在手術前或手術後進行。\n・荷爾蒙治療：用於荷爾蒙受體陽性的乳癌。早期乳癌通常需要服用至少 5 年。\n・標靶治療：針對癌細胞的特定目標，例如 HER2 陽性乳癌的抗 HER2 藥物；是否適用要看生物標記或基因檢測結果。\n・免疫治療：目前主要用於部分三陰性乳癌。\n\n要用哪些治療、順序如何，會依病理結果、期別與個人健康狀況決定，沒有一套適用所有人的做法。",
+          "source": "美國國家癌症研究所：乳癌治療 https://www.cancer.gov/types/breast/treatment\n美國癌症協會：乳癌治療 https://www.cancer.org/cancer/types/breast-cancer/treatment.html\n美國癌症協會：第一至三期乳癌的治療 https://www.cancer.org/cancer/types/breast-cancer/treatment/treatment-of-breast-cancer-by-stage/treatment-of-breast-cancer-stages-i-iii.html"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "治療期間的自我照顧：何時要聯絡團隊？",
+          "summary": "副作用多半可以處理，重點是早點讓團隊知道，並且不要自行停藥。",
+          "body": "每種藥物的副作用不同，團隊會在治療前說明。常見的情況包括：\n\n・化學治療：噁心、疲倦、掉髮、口腔破皮、白血球下降而較容易感染。\n・荷爾蒙治療：熱潮紅、關節痠痛等，有些藥物會影響骨質。\n・標靶與免疫治療：依藥物而異，例如腹瀉、皮疹，或需要定期檢查心臟功能。\n\n請立刻聯絡照護團隊或就醫的情況：\n\n・發燒（依團隊告知的體溫標準）或畏寒。\n・嚴重嘔吐、腹瀉，無法進食或喝水。\n・呼吸喘、胸悶，或任何讓您擔心的新症狀。\n\n國民健康署提醒，治療應依醫師安排進行，不宜自行中斷或停藥。若副作用讓您想放棄，請先告訴團隊，通常有調整的方法。",
+          "source": "美國癌症協會：乳癌治療 https://www.cancer.org/cancer/types/breast-cancer/treatment.html\n衛生福利部：乳癌治療不中斷 https://www.mohw.gov.tw/cp-4632-53092-1.html\n美國國家癌症研究所：乳癌治療 https://www.cancer.gov/types/breast/treatment"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "腫瘤內科門診提問卡",
+          "summary": "了解治療目標與流程，有助於安排生活與工作。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我的治療目標是什麼？建議哪些藥物、為什麼？\n2. 治療要多久？多久打一次或吃一次？\n3. 最常見的副作用是什麼？出現什麼狀況要馬上聯絡？打哪一支電話？\n4. 我適合做腫瘤多基因檢測，來評估是否需要化學治療嗎？\n5. 治療會影響我的心臟、骨骼或生育能力嗎？需要先做哪些檢查？\n6. 治療期間的飲食、運動、工作和疫苗接種有什麼要注意？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國國家癌症研究所：乳癌治療 https://www.cancer.gov/types/breast/treatment\n美國癌症協會：乳癌治療 https://www.cancer.org/cancer/types/breast-cancer/treatment.html"
         }
       ]
     },
     {
       "id": 3,
       "name": "腫瘤外科",
-      "lesson": "準備手術諮詢",
-      "reflection": "整理手術相關疑問",
+      "lesson": "認識乳癌手術",
+      "reflection": "整理手術前想問清楚的事",
       "status": "draft",
       "items": [
         {
-          "title": "準備手術諮詢",
-          "body": "整理手術相關疑問。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "乳房保留手術與全乳切除，怎麼選？",
+          "summary": "在適合的情況下，保留手術加放射治療與全乳切除的存活結果相近。",
+          "body": "・乳房保留手術：切除腫瘤和周圍一圈正常組織，保留其餘乳房。術後通常需要搭配放射治療。\n・全乳切除：切除整個乳房，可以同時或日後進行乳房重建。\n\n研究顯示，對適合保留手術的病人，保留手術加上放射治療的長期存活率和全乳切除相近；全乳切除也不能保證不復發。\n\n哪一種比較適合，要看腫瘤大小與位置、乳房大小、是否有多處病灶、能否接受放射治療，以及您自己的想法。這是可以和外科醫師一起討論的決定，不需要急著當場回答。",
+          "source": "美國癌症協會：乳癌手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer.html\n美國國家癌症研究所：乳癌手術 https://www.cancer.gov/types/breast/treatment/surgery\n美國癌症協會：全乳切除手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer/mastectomy.html"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "前哨淋巴結切片是什麼？",
+          "summary": "先檢查「第一站」淋巴結，可以讓許多病人避免切除更多腋下淋巴結。",
+          "body": "癌細胞若離開乳房，通常會先到腋下最前面的一顆或幾顆淋巴結，稱為「前哨淋巴結」。\n\n・怎麼做：醫師在腫瘤附近注射藍色染劑或微量放射性示蹤劑（或兩者並用），找出並取下前哨淋巴結檢查。\n・結果：有時手術中就能初步判讀，完整結果通常需要 1 到 2 週。\n・如果有癌細胞：可能建議進一步清除腋下淋巴結，但部分早期病人不一定需要，會由團隊依整體情況判斷。\n\n只做前哨淋巴結切片，日後手臂淋巴水腫的機會（約 5% 至 17%）比腋下淋巴結廓清（約 20% 至 30%）低。",
+          "source": "美國癌症協會：乳癌的淋巴結手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer/lymph-node-surgery-for-breast-cancer.html\n美國國家癌症研究所：前哨淋巴結切片 https://www.cancer.gov/about-cancer/diagnosis-staging/staging/sentinel-node-biopsy-fact-sheet"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "手術後的恢復與腫瘤外科提問卡",
+          "summary": "了解術後常見的感覺和需要回診的警訊。",
+          "body": "術後常見、多半會逐漸改善的情況：\n\n・傷口疼痛、腫脹，手臂或胸壁麻木、緊繃。\n・手臂活動暫時受限，需要依指導做復健運動。\n・可能帶著引流管回家，團隊會教您如何記錄與照顧。\n\n請盡快聯絡團隊的情況：傷口紅、腫、熱、痛加劇或有膿樣分泌物，發燒，或手臂明顯腫脹。少數人會有持續的灼熱或刺痛感，也請告訴醫師，有治療方法。\n\n可以帶去門診的問題：\n\n1. 我適合乳房保留手術嗎？兩種手術對我各有什麼優缺點？\n2. 淋巴結會怎麼處理？\n3. 手術前需要先做藥物治療嗎？\n4. 住院幾天？引流管大約放多久？\n5. 如果想重建，可以在同一次手術進行嗎？\n6. 什麼時候可以洗澡、開車、回到工作？",
+          "source": "美國癌症協會：乳癌手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer.html\n美國癌症協會：乳癌的淋巴結手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer/lymph-node-surgery-for-breast-cancer.html\n美國癌症協會：全乳切除手術 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer/mastectomy.html"
         }
       ]
     },
     {
       "id": 4,
       "name": "整形外科",
-      "lesson": "了解重建諮詢",
-      "reflection": "整理自己的期待與疑慮",
+      "lesson": "認識乳房重建",
+      "reflection": "整理自己對重建的期待與疑慮",
       "status": "draft",
       "items": [
         {
-          "title": "了解重建諮詢",
-          "body": "整理自己的期待與疑慮。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "乳房重建：現在做、以後做，或不做",
+          "summary": "重建沒有標準答案，時機和要不要做，都可以依自己的步調決定。",
+          "body": "全乳切除後，有三種方向：\n\n・立即重建：在切除乳房的同一次手術開始重建。\n・延遲重建：等治療告一段落後再做，可以是幾個月甚至幾年後。\n・不重建：有些人選擇佩戴義乳，或維持平坦的胸部，這同樣是合理的選擇。\n\n需要考慮的因素包括：之後是否需要放射治療（放射治療可能影響重建乳房的傷口癒合與外觀）、整體健康狀況、是否吸菸，以及您對外觀和手術次數的想法。\n\n建議在全乳切除手術「之前」，就和乳房外科與整形外科醫師一起討論，才能預先規劃。",
+          "source": "美國國家癌症研究所：全乳切除後的乳房重建 https://www.cancer.gov/types/breast/treatment/surgery/breast-reconstruction\n美國癌症協會：乳房重建手術 https://www.cancer.org/cancer/types/breast-cancer/reconstruction-surgery.html\n美國癌症協會：乳房重建的選擇 https://www.cancer.org/cancer/types/breast-cancer/reconstruction-surgery/breast-reconstruction-options.html"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "植入物與自體組織，有什麼不同？",
+          "summary": "兩種重建方式各有優缺點，適合的人也不同。",
+          "body": "・植入物重建：常分兩階段。先放入組織擴張器，分次慢慢注水撐開皮膚與肌肉，之後再換成永久的植入物。胸部組織通常在全乳切除後約 2 至 6 個月準備好更換。手術和恢復時間較短，但植入物日後可能需要更換或調整。\n・自體組織重建（皮瓣）：取自己腹部、背部等部位的組織來重塑乳房。觸感較自然，但手術時間較長、恢復期較久，取組織的部位也會有傷口。\n\n重建的乳房感覺和原本不同，通常也需要不只一次手術來調整外形或重建乳頭。可以請醫師提供照片或說明，幫助您建立實際的期待。",
+          "source": "美國癌症協會：使用植入物的乳房重建 https://www.cancer.org/cancer/types/breast-cancer/reconstruction-surgery/breast-reconstruction-options/breast-reconstruction-using-implants.html\n美國癌症協會：乳房重建的選擇 https://www.cancer.org/cancer/types/breast-cancer/reconstruction-surgery/breast-reconstruction-options.html\n美國國家癌症研究所：全乳切除後的乳房重建 https://www.cancer.gov/types/breast/treatment/surgery/breast-reconstruction"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "整形外科門診提問卡",
+          "summary": "重建是為了您自己，沒有「應該」怎麼選。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我適合哪一種重建方式？為什麼？\n2. 我可以在切除手術時同時重建嗎？如果之後要做放射治療，會有什麼影響？\n3. 總共大約需要幾次手術？每次恢復多久？\n4. 可能的併發症有哪些？發生時怎麼處理？\n5. 重建後的外觀和感覺會是什麼樣子？另一側乳房需要調整嗎？\n6. 費用哪些有健保給付、哪些需要自費？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國癌症協會：乳房重建手術 https://www.cancer.org/cancer/types/breast-cancer/reconstruction-surgery.html\n美國國家癌症研究所：全乳切除後的乳房重建 https://www.cancer.gov/types/breast/treatment/surgery/breast-reconstruction"
         }
       ]
     },
     {
       "id": 5,
       "name": "放射腫瘤科",
-      "lesson": "確認療程資訊",
-      "reflection": "準備治療流程問題",
+      "lesson": "認識放射治療",
+      "reflection": "確認自己的療程安排與皮膚照護",
       "status": "draft",
       "items": [
         {
-          "title": "確認療程資訊",
-          "body": "準備治療流程問題。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "放射治療怎麼進行？",
+          "summary": "治療本身不會痛，每次只需幾分鐘，但需要連續數週、規律到院。",
+          "body": "放射治療用高能量射線消滅手術後可能殘留的癌細胞。乳房保留手術後通常會建議放射治療，部分全乳切除的病人也需要。\n\n・療程：通常週一到週五每天一次。現在多數人採用「低分次」療程，每次劑量稍高、總週數較短，約 3 至 4 週；研究顯示效果相當，皮膚副作用也較少。實際次數由醫師依病情決定。\n・定位：正式治療前會先做模擬定位，並在皮膚上做記號，請不要自行洗掉。\n・治療當下：躺在治療床上保持不動，機器不會碰到身體，也不會痛。\n・體外放射治療結束後，身上不會帶有輻射，可以安心和家人、孩子相處。",
+          "source": "美國癌症協會：乳癌的放射治療 https://www.cancer.org/cancer/types/breast-cancer/treatment/radiation-for-breast-cancer.html\nBreastcancer.org：體外放射治療 https://www.breastcancer.org/treatment/radiation-therapy/external"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "放射治療期間的皮膚照護",
+          "summary": "皮膚反應是最常見的副作用，溫和照顧可以減輕不適。",
+          "body": "治療幾週後，照射部位可能像曬傷一樣發紅、乾癢、脫皮，也常感到疲倦。皮膚反應在療程結束後一週左右可能還會稍微加重，之後逐漸修復，多數在幾個月內改善。\n\n照護原則：\n\n・清潔：用溫水（不要太熱）和溫和、無香精的清潔用品，輕輕拍乾，不要搓揉。\n・保濕：依團隊建議使用保濕產品；治療前一小時內先不要塗抹。\n・衣著：穿寬鬆的棉質衣物，避免鋼圈內衣摩擦。\n・防曬：照射部位對陽光較敏感，外出請遮蔽。\n・脫皮或起水泡時不要撕或抓，請讓團隊評估。\n\n任何藥膏、乳液或貼布，使用前請先問過放射腫瘤科團隊。",
+          "source": "Breastcancer.org：放射治療副作用與處理 https://www.breastcancer.org/treatment/radiation-therapy/side-effects\n美國癌症協會：乳癌的放射治療 https://www.cancer.org/cancer/types/breast-cancer/treatment/radiation-for-breast-cancer.html"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "放射腫瘤科門診提問卡",
+          "summary": "先了解流程，比較容易安排交通與作息。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我需要做幾次治療？總共幾週？每次大約多久？\n2. 照射範圍包含哪些部位？\n3. 可能有哪些短期和長期的副作用？\n4. 皮膚可以用哪些保養品？哪些要避免？\n5. 治療期間可以正常工作、運動嗎？\n6. 如果有一天無法到院，該怎麼辦？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國癌症協會：乳癌的放射治療 https://www.cancer.org/cancer/types/breast-cancer/treatment/radiation-for-breast-cancer.html\nBreastcancer.org：放射治療副作用與處理 https://www.breastcancer.org/treatment/radiation-therapy/side-effects"
         }
       ]
     },
     {
       "id": 6,
       "name": "心臟科",
-      "lesson": "了解跨科評估",
-      "reflection": "整理用藥與評估問題",
+      "lesson": "認識治療與心臟健康",
+      "reflection": "整理自己的心血管風險與追蹤安排",
       "status": "draft",
       "items": [
         {
-          "title": "了解跨科評估",
-          "body": "整理用藥與評估問題。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "為什麼乳癌治療要關心心臟？",
+          "summary": "部分乳癌藥物可能影響心臟功能，事先評估、定期追蹤可以及早發現並處理。",
+          "body": "腫瘤心臟科的角色，是讓您能安全地完成需要的癌症治療。和心臟較有關的乳癌藥物包括：\n\n・小紅莓類化學治療（蒽環類）：對心臟的影響和累積劑量有關，所以醫師會計算並控制總劑量。\n・抗 HER2 標靶藥物（如賀癌平）：可能讓心臟收縮功能下降，多數在調整治療後可以恢復。\n\n這些影響並不是每個人都會發生。原本就有高血壓、糖尿病、心臟病，或年紀較大的人風險較高，更需要事先評估。\n\n研究也發現，接受過這些藥物的乳癌存活者，多年後的心臟衰竭風險仍略高於一般人，因此治療結束後仍要長期照顧心血管健康。",
+          "source": "美國國家癌症研究所：部分乳癌治療與長期心血管疾病風險 https://dceg.cancer.gov/news-events/news/2024/cvd-breast-cancer-survivors\n美國心臟協會：乳癌治療相關心臟衰竭的預後 https://www.heart.org/en/news/2021/06/30/women-with-heart-failure-from-breast-cancer-treatment-may-fare-better-than-previously-thought"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "心臟超音波追蹤與需要留意的警訊",
+          "summary": "規律檢查加上控制三高，是保護心臟最實際的方法。",
+          "body": "・治療前：醫師可能安排心電圖、心臟超音波等檢查，了解心臟功能的基準值。\n・治療中：使用抗 HER2 標靶藥物期間，通常約每 3 個月追蹤一次心臟超音波；實際間隔由團隊決定。\n・治療後：依風險安排後續追蹤。\n\n出現以下情況，請盡快告訴照護團隊：\n\n・活動時比以前容易喘，或平躺時呼吸困難。\n・腳踝、小腿水腫，或體重在短時間內明顯增加。\n・心悸、胸悶、胸痛、頭暈或異常疲倦。\n\n平時可以做的事：控制血壓、血糖和血脂，不吸菸，維持規律運動與健康體重。這些對心臟和乳癌的預後都有幫助。",
+          "source": "Breastcancer.org：接受賀癌平治療需要心臟監測 https://www.breastcancer.org/research-news/tx-w-herceptin-needs-heart-monitoring\n美國國家癌症研究所：部分乳癌治療與長期心血管疾病風險 https://dceg.cancer.gov/news-events/news/2024/cvd-breast-cancer-survivors\n美國心臟協會：乳癌治療相關心臟衰竭的預後 https://www.heart.org/en/news/2021/06/30/women-with-heart-failure-from-breast-cancer-treatment-may-fare-better-than-previously-thought"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "心臟科門診提問卡",
+          "summary": "請帶著目前所有用藥清單（包含保健食品）就診。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我的治療藥物會影響心臟嗎？風險高不高？\n2. 治療前、治療中需要做哪些心臟檢查？多久一次？\n3. 我原本的高血壓、糖尿病或心臟病用藥需要調整嗎？\n4. 出現哪些症狀要馬上回診？\n5. 治療結束後，心臟還需要追蹤多久？\n6. 我適合做哪些運動？強度怎麼拿捏？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國國家癌症研究所：部分乳癌治療與長期心血管疾病風險 https://dceg.cancer.gov/news-events/news/2024/cvd-breast-cancer-survivors\nBreastcancer.org：接受賀癌平治療需要心臟監測 https://www.breastcancer.org/research-news/tx-w-herceptin-needs-heart-monitoring"
         }
       ]
     },
     {
       "id": 7,
       "name": "家庭醫學科",
-      "lesson": "整理日常照護",
-      "reflection": "尋找合適的支持資源",
+      "lesson": "治療後的追蹤與健康生活",
+      "reflection": "找出一件這週可以開始的健康習慣",
       "status": "draft",
       "items": [
         {
-          "title": "整理日常照護",
-          "body": "尋找合適的支持資源。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "治療結束後，還要追蹤什麼？",
+          "summary": "規律回診加上留意身體變化，比做很多檢查更重要。",
+          "body": "・回診頻率：治療剛結束時通常每 3 至 6 個月一次，之後逐漸拉長；滿 5 年後多為每年一次。\n・乳房攝影：保留手術後，通常在手術與放射治療結束後 6 至 12 個月檢查一次，之後每年一次；單側全乳切除者，對側乳房仍需每年檢查。\n・沒有症狀時，指引並不建議為了找復發而例行做抽血腫瘤指數或全身影像檢查。\n・其他追蹤：服用芳香環酶抑制劑的人可能需要檢查骨質密度；服用泰莫西芬期間若有異常陰道出血，請告訴醫師。\n・其他癌症篩檢（如子宮頸癌、大腸癌）與成人預防保健，也請照常進行。\n\n可以請團隊提供一份治療摘要與追蹤計畫，日後在任何院所就醫都用得上。",
+          "source": "美國癌症協會：乳癌治療後的追蹤照護 https://www.cancer.org/cancer/types/breast-cancer/living-as-a-breast-cancer-survivor/follow-up-care-after-breast-cancer-treatment.html\n美國國家癌症研究所：乳癌存活者照護 https://www.cancer.gov/types/breast/breast-cancer-survivorship"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "健康生活：運動、體重與飲食",
+          "summary": "規律運動和維持健康體位，是治療後自己最能掌握的事。",
+          "body": "・運動：目標是每週累積 150 分鐘以上的中等強度活動（有點喘但還能聊天），再加上每週 2 天肌力訓練。體力不足時，可以每次 10 分鐘、少量多次慢慢累積。\n・體重：國民健康署建議維持健康體位（BMI 18.5 以上、未達 24）。研究發現，肥胖的乳癌病人預後較差、復發機率較高。\n・飲食：均衡攝取蔬果和全穀，減少高油、高糖食物與含糖飲料。\n・菸酒：不吸菸；酒精會增加乳癌風險，能不喝最好。\n・減少久坐：多走路、多站起來活動。\n\n運動時如果頭暈、胸悶、胸痛、心悸或呼吸困難，請立即停止並告知醫師。開始新的運動計畫前，可以先請醫師或復健團隊評估。",
+          "source": "國民健康署：規律運動可降低罹癌風險 https://www.hpa.gov.tw/Pages/Detail.aspx?nodeid=4141&pid=13125\n衛生福利部：過胖增加乳癌風險，運動降低風險 https://www.mohw.gov.tw/cp-4634-52254-1.html\n美國癌症協會：癌症存活者飲食與身體活動指引 https://www.cancer.org/cancer/supportive-care/nutrition-activity-with-cancer/acs-nutrition-and-physical-activity-guideline-for-survivors.html"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "家庭醫學科門診提問卡",
+          "summary": "家庭醫學科可以協助整合慢性病、疫苗、預防保健與生活調整。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我的追蹤計畫是什麼？多久回診、做哪些檢查？\n2. 哪些症狀需要提早回診，而不是等到下次門診？\n3. 我需要檢查骨質密度嗎？如何保護骨骼？\n4. 我應該接種哪些疫苗？其他癌症篩檢什麼時候做？\n5. 疲倦、失眠、熱潮紅或情緒低落，有什麼方法可以改善？\n6. 有哪些病友團體、心理或社工資源可以使用？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "美國癌症協會：乳癌治療後的追蹤照護 https://www.cancer.org/cancer/types/breast-cancer/living-as-a-breast-cancer-survivor/follow-up-care-after-breast-cancer-treatment.html\n美國國家癌症研究所：乳癌存活者照護 https://www.cancer.gov/types/breast/breast-cancer-survivorship"
         }
       ]
     },
     {
       "id": 8,
       "name": "復健科",
-      "lesson": "了解復健評估",
-      "reflection": "說明自己的生活目標",
+      "lesson": "術後運動與淋巴水腫預防",
+      "reflection": "找出適合自己現階段的運動",
       "status": "draft",
       "items": [
         {
-          "title": "了解復健評估",
-          "body": "說明自己的生活目標。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "手術後，手臂和肩膀怎麼動？",
+          "summary": "循序漸進的復健運動，可以減少僵硬、幫助恢復日常功能。",
+          "body": "乳房手術後，傷口疼痛和疤痕緊繃會讓人不敢動，但長期不動反而容易造成肩關節僵硬。復健運動的目的是減輕肌肉僵硬、促進淋巴循環，讓手和肩膀的功能早日恢復。\n\n・開始時機：依手術團隊的指示，通常術後不久就可以開始溫和的活動，例如握拳、手肘彎曲與伸直。\n・引流管拔除前：患側手臂抬高一般不超過肩膀高度。\n・引流管拔除後：逐步增加角度，例如手指爬牆、棍棒運動，把手慢慢舉過肩。\n・約術後六週起：可在指導下開始漸進式的阻力（肌力）訓練。\n\n臺大醫院的衛教建議，復健運動要持續約一年，以免疤痕形成過程中牽扯組織、影響肩膀活動。動作以「有緊繃感、但不劇痛」為原則。",
+          "source": "臺大醫院乳房醫學中心：乳癌病人的復健運動護理指導 https://www.ntuh.gov.tw/ckfinder_file/BC/files/%E4%B9%B3%E7%99%8C%E7%97%85%E4%BA%BA%E7%9A%84%E5%BE%A9%E5%81%A5%E9%81%8B%E5%8B%9520151002(%E4%B9%B3%E9%86%AB%E4%B8%AD%E5%BF%83%E7%89%88%E6%9C%AC).pdf\n台灣癌症基金會：乳癌復健 https://www.canceraway.org.tw/page.asp?IDno=1543\n美國癌症協會：乳癌手術後的運動 https://www.cancer.org/cancer/types/breast-cancer/treatment/surgery-for-breast-cancer/exercises-after-breast-cancer-surgery.html"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "認識與預防淋巴水腫",
+          "summary": "淋巴水腫不一定會發生；早期發現、及早復健，多數可以改善。",
+          "body": "切除腋下淋巴結或接受局部放射治療後，淋巴液回流受影響，可能堆積在患側手臂造成腫脹。臺大醫院的衛教資料指出，乳癌術後約有兩成的人會發生，多數在術後 2 年內出現；經適當復健後，約七成可以改善。\n\n日常保護：\n\n・保持患側手臂皮膚清潔、保濕，避免割傷、蚊蟲叮咬與曬傷。\n・盡量不在患側抽血、打針、量血壓。\n・避免高溫環境，例如蒸氣浴、泡溫泉、熱敷。\n・提重物要量力而為（約 3 公斤以上請留意），避免力道過大的按摩。\n・維持健康體重並規律運動；在專業指導下循序漸進的肌力訓練是安全的。\n・長途飛行前，可詢問是否需要穿戴壓力袖套。\n\n警訊：患側手臂或手掌腫脹、沉重、緊繃，戒指或袖口變緊，皮膚變硬變厚；若紅、腫、熱、痛並伴隨發燒，可能是感染，請盡快就醫。",
+          "source": "臺大醫院乳房醫學中心：乳癌病人淋巴水腫的預防 https://www.ntuh.gov.tw/ckfinder_file/BC/files/8A%20%E4%B9%B3%E7%99%8C%E7%97%85%E4%BA%BA%E6%B7%8B%E5%B7%B4%E6%B0%B4%E8%85%AB%E7%9A%84%E9%A0%90%E9%98%B2(%E4%B9%B3%E9%86%AB%E4%B8%AD%E5%BF%83%E7%89%88%E6%9C%AC).pdf\n台灣癌症基金會：乳癌復健 https://www.canceraway.org.tw/page.asp?IDno=1543"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "復健科門診提問卡",
+          "summary": "告訴復健團隊您最想恢復的日常活動，例如抱孩子、晾衣服、游泳或回到工作。",
+          "body": "看診時間有限，先把想問的事寫下來，會更安心。可以挑兩三題最在意的帶去門診：\n\n1. 我現在可以做哪些運動？哪些動作要先避免？\n2. 我的肩膀活動度和肌力恢復得如何？\n3. 我發生淋巴水腫的風險高嗎？要怎麼自己觀察？\n4. 需要量手臂臂圍做紀錄嗎？多久量一次？\n5. 什麼時候可以開始肌力訓練、提重物或恢復原本的運動？\n6. 如果已經有腫脹，有哪些治療方式？\n\n小提醒：可以請家人或朋友陪同，並把醫師的回答記下來；聽不懂的名詞，隨時請團隊再說明一次。",
+          "source": "臺大醫院乳房醫學中心：乳癌病人的復健運動護理指導 https://www.ntuh.gov.tw/ckfinder_file/BC/files/%E4%B9%B3%E7%99%8C%E7%97%85%E4%BA%BA%E7%9A%84%E5%BE%A9%E5%81%A5%E9%81%8B%E5%8B%9520151002(%E4%B9%B3%E9%86%AB%E4%B8%AD%E5%BF%83%E7%89%88%E6%9C%AC).pdf\n臺大醫院乳房醫學中心：乳癌病人淋巴水腫的預防 https://www.ntuh.gov.tw/ckfinder_file/BC/files/8A%20%E4%B9%B3%E7%99%8C%E7%97%85%E4%BA%BA%E6%B7%8B%E5%B7%B4%E6%B0%B4%E8%85%AB%E7%9A%84%E9%A0%90%E9%98%B2(%E4%B9%B3%E9%86%AB%E4%B8%AD%E5%BF%83%E7%89%88%E6%9C%AC).pdf"
         }
       ]
     },
     {
       "id": 9,
       "name": "生育保存",
-      "lesson": "提出生育相關疑問",
-      "reflection": "了解諮詢與轉介窗口",
+      "lesson": "治療前先談生育",
+      "reflection": "確認自己想不想保留生育的選擇",
       "status": "draft",
       "items": [
         {
-          "title": "提出生育相關疑問",
-          "body": "了解諮詢與轉介窗口。此為互動示範，個人狀況請由自己的照護團隊說明。"
+          "title": "治療前，先談談生育計畫",
+          "summary": "部分乳癌治療可能影響生育能力；想保留選擇，最好在治療開始前提出。",
+          "body": "化學治療可能影響卵巢功能，荷爾蒙治療期間也需要避孕多年，等治療結束時年齡已增加。因此，如果未來可能想懷孕，請在治療開始前就告訴團隊，即使還不確定也沒關係。\n\n常見的生育保存方式：\n\n・冷凍卵子：適合目前沒有伴侶，或想保留更多彈性的人。\n・冷凍胚胎：取卵後與精子受精再冷凍。\n・冷凍卵巢組織：在特定情況下由專科醫師評估。\n\n取卵需要先刺激排卵，通常需要數天到數週，團隊會協調，盡量不耽誤癌症治療。一項追蹤多年的大型研究顯示，乳癌女性在治療前進行生育保存，並沒有增加復發或死亡的風險。",
+          "source": "美國國家癌症研究所：女性生育力與癌症治療 https://www.cancer.gov/about-cancer/treatment/side-effects/fertility-women\n美國國家癌症研究所：年輕乳癌女性的生育保存安全性 https://www.cancer.gov/news-events/cancer-currents-blog/2020/breast-cancer-fertility-preservation-safe\nBreastcancer.org：乳癌治療前冷凍卵子或胚胎 https://www.breastcancer.org/managing-life/fertility-pregnancy-issues/infertility/egg-embryo-freezing"
         },
         {
-          "title": "整理就診問題",
-          "body": "把最想了解的一至兩件事記下來，例如想請團隊說明的名詞、流程或聯絡方式，帶到合適的諮詢場合逐項討論。"
+          "title": "臺灣的醫療性生育保存補助",
+          "summary": "114 年 9 月起，符合條件的乳癌病友進行生育保存可申請補助。",
+          "body": "國民健康署「醫療性生育保存補助試辦方案」自民國 114 年 9 月 1 日上路，重點如下：\n\n・對象：本國籍、18 至 40 歲，乳癌第 0 至 3 期或血液癌病友。\n・金額：女性取卵療程每次補助上限 7 萬元，男性取精保存每次上限 8 千元；實際花費未達上限時依實際金額補助。\n・次數：每人一生最多補助 2 個療程。\n・院所：需在同時具備癌症診療品質認證與人工生殖機構資格的醫院進行。\n・流程：由癌症診療團隊說明後轉介人工生殖單位，並由該機構協助申請。\n\n補助條件可能調整，申請前請以國民健康署最新公告為準，或請個案管理師協助確認。",
+          "source": "衛生福利部：醫療性生育保存補助試辦方案 https://mohw.gov.tw/cp-2704-83501-1.html"
         },
         {
-          "title": "我的提問卡",
-          "body": "想一想：目前最需要團隊協助說明的是什麼？可以先用自己的話記下問題。本原型不保存提問內容，正式版將由使用者自行選擇是否保存。"
+          "title": "治療後懷孕與生育保存提問卡",
+          "summary": "許多年輕乳癌病友在治療後仍然能夠生育，時機需要和團隊一起規劃。",
+          "body": "・治療期間請確實避孕：化學治療、標靶治療和荷爾蒙治療期間都不適合懷孕，避孕方式請和醫師討論。\n・什麼時候可以懷孕：醫師可能建議治療結束後先等待一段時間（有時長達 2 年）再嘗試，實際時間依個人病情而定。\n・正在服用荷爾蒙治療的人，若想懷孕，請先和腫瘤科醫師討論，不要自行停藥。\n\n可以帶去門診的問題：\n\n1. 我的治療會影響生育能力嗎？影響有多大？\n2. 我適合哪一種生育保存方式？需要多少時間？會延後治療嗎？\n3. 我符合生育保存補助的資格嗎？怎麼申請？\n4. 治療期間應該用什麼方式避孕？\n5. 治療結束後，多久可以開始嘗試懷孕？\n6. 如果現在不做生育保存，之後還有哪些選擇？",
+          "source": "美國國家癌症研究所：女性生育力與癌症治療 https://www.cancer.gov/about-cancer/treatment/side-effects/fertility-women\nBreastcancer.org：乳癌治療前冷凍卵子或胚胎 https://www.breastcancer.org/managing-life/fertility-pregnancy-issues/infertility/egg-embryo-freezing\n衛生福利部：醫療性生育保存補助試辦方案 https://mohw.gov.tw/cp-2704-83501-1.html"
         }
       ]
     }

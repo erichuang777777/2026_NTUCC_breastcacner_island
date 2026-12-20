@@ -50,8 +50,8 @@ async function events(){
 }
 $('entry-form').onsubmit=e=>{e.preventDefault();run(async()=>{await api('admin/entry','PATCH',{url:$('entry-url').value});await events();message('入口網址已更新，請重新下載活動 QR Code。');});};
 $('close-qr').onclick=()=>$('qr-dialog').close();
-function tab(name){if(!canLeave())return;dirty=false;for(const id of ['articles','events','api']){$(id+'-panel').hidden=id!==name;$(id+'-tab').setAttribute('aria-pressed',String(id===name));}if(name!=='api')hideKey();if(name==='events')run(events);if(name==='api')run(loadKeys);if(name==='articles'&&selected)edit(articles.find(a=>a.id===selected.id));}
-$('events-tab').onclick=()=>tab('events');$('articles-tab').onclick=()=>tab('articles');$('api-tab').onclick=()=>tab('api');
+function tab(name){if(!canLeave())return;dirty=false;for(const id of ['articles','events','api','wishes']){$(id+'-panel').hidden=id!==name;$(id+'-tab').setAttribute('aria-pressed',String(id===name));}if(name!=='api')hideKey();if(name==='events')run(events);if(name==='api')run(loadKeys);if(name==='wishes')run(loadWishes);if(name==='articles'&&selected)edit(articles.find(a=>a.id===selected.id));}
+$('events-tab').onclick=()=>tab('events');$('wishes-tab').onclick=()=>tab('wishes');$('articles-tab').onclick=()=>tab('articles');$('api-tab').onclick=()=>tab('api');
 function hideKey(){$('key-value').value='';$('new-key').hidden=true;}
 async function loadKeys(){const {keys}=await api('admin/api-keys');$('key-list').replaceChildren();for(const key of keys){const row=node('div',undefined,'file-row');row.append(node('span',key.label+' · '+key.prefix+'…'+(key.revoked_at?' · 已撤銷':'')));if(!key.revoked_at){const revoke=node('button','撤銷');revoke.type='button';revoke.onclick=()=>run(async()=>{await api('admin/api-keys/'+key.id,'DELETE');hideKey();await loadKeys();message('金鑰已撤銷，該 Agent 將無法再存取。');});row.append(revoke);}$('key-list').append(row);}if(!keys.length)$('key-list').textContent='尚未建立 Agent 金鑰。';}
 $('key-form').onsubmit=e=>{e.preventDefault();run(async()=>{const result=await api('admin/api-keys','POST',{label:$('key-label').value});$('key-value').value=result.key;$('new-key').hidden=false;$('key-label').value='';await loadKeys();message('金鑰已建立，只會顯示這一次。');});};
@@ -70,3 +70,14 @@ function quizStatistics(event){
  }catch(error){content.textContent=error.message;}finally{loading=false;refresh.disabled=false;}}
  details.addEventListener('toggle',()=>{if(details.open)load();});refresh.onclick=load;return details;
 }
+
+// Wish management: counts, a CSV backup (admins can read wish text) and an irreversible clear.
+let wishRows=[];
+async function loadWishes(){const {wishes}=await api('wishes');wishRows=wishes;const lit=wishes.filter(w=>w.status==='lit').length;$('wish-stats').textContent=`目前共有 ${wishes.length.toLocaleString()} 個願望：${lit.toLocaleString()} 個點亮中、${(wishes.length-lit).toLocaleString()} 個已實現。`;}
+$('refresh-wishes').onclick=()=>run(loadWishes);
+$('backup-wishes').onclick=()=>run(async()=>{await loadWishes();const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"',stations=['病理科','影像醫學','腫瘤內科','腫瘤外科','整形外科','放射腫瘤科','心臟科','家庭醫學科','復健科','生育保存'];
+ const csv='\ufeff'+[['願望','科別島嶼','狀態','許願時間','還願時間'],...wishRows.map(w=>[w.text,stations[w.island]??w.island,w.status==='lit'?'點亮中':'已實現',w.createdAt,w.completedAt])].map(r=>r.map(cell).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`希望島願望備份-${new Date().toISOString().slice(0,10)}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);message(`已下載 ${wishRows.length} 個願望的備份。`);});
+$('clear-wishes').onsubmit=e=>{e.preventDefault();const phrase=$('clear-confirm').value.trim();if(phrase!=='清空所有願望'){message('請完整輸入「清空所有願望」。',true);return;}
+ if(!confirm('確定要清空所有願望嗎？這個動作無法復原。'))return;
+ run(async()=>{const {deleted}=await api('admin/wishes','DELETE',{confirm:phrase});$('clear-confirm').value='';await loadWishes();message(`已清空 ${deleted.toLocaleString()} 個願望。島上的星空會在幾秒內同步。`);});};
