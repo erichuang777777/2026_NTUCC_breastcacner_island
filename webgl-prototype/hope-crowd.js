@@ -76,10 +76,15 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
   plan(actor);
  }
  function setCount(count){
-  count=Math.max(6,Math.min(20,Math.round(Number(count)||8)));
+  count=Math.max(6,Math.min(35,Math.round(Number(count)||8)));
+  if(actors.length===count)return;
   while(actors.length>count)actors.pop().avatar.dispose();
   while(actors.length<count){
-   const free=grid.nodes.filter(k=>!obstacle(null)(...grid.point(k))&&actors.every(a=>gap(grid.point(k),[a.x,a.z])>=.9));
+   const occupied=obstacle(null);
+   const free=grid.nodes.filter(k=>{
+    const p=grid.point(k);
+    return !occupied(...p)&&actors.every(a=>gap(p,[a.x,a.z])>=.9);
+   });
    if(!free.length)break;const p=grid.point(free[Math.floor(random()*free.length)]);
    const id=actors.length,actor={id,role:id%6,x:p[0],z:p[1],heading:random()*6.28,speed:.75+random()*.35,wait:0,blocked:0,stall:0,tripTime:0,retry:0,travelled:0,completed:0,path:[],cursor:0,walking:false,frameDistance:0,nextStation:id%stations.length,goal:null,activityStarted:false};
    actor.avatar=makeCharacter(actor.role);scene.add(actor.avatar.person);actors.push(actor);plan(actor);
@@ -98,7 +103,7 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
    a.frameDistance=0;a.walking=false;
    if(a.remote){
     const before=[a.x,a.z];a.remoteAge=(a.remoteAge||0)+dt;
-    const input={dx:a.remote.dx||0,dz:a.remote.dz||0},target=movePredicted(a.remote,input,Math.min(.12,a.remoteAge),(x,z)=>allowed(x,z,.7),actors.filter(b=>b!==a&&b.remote).map(b=>b.remote));
+    const input={dx:a.remote.dx||0,dz:a.remote.dz||0},target=movePredicted(a.remote,input,Math.min(.12,a.remoteAge),(x,z)=>allowed(x,z,.7),a.neighbors);
     const alpha=input.dx===0&&input.dz===0?1:1-Math.exp(-40*dt);a.x+=(target.x-a.x)*alpha;a.z+=(target.z-a.z)*alpha;a.heading=a.remote.heading;
     a.frameDistance=gap(before,[a.x,a.z]);a.walking=a.frameDistance>.001;if(a.walking)moving++;a.stall=0;continue;
    }
@@ -150,6 +155,9 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
    a.avatar.dispose();a.avatar=makeCharacter(role,guest?.appearance||{}, {film:guest?.kind==='film'});scene.add(a.avatar.person);a.guestSignature=signature;a.guestName=guest?.displayName||'';a.guestKind=guest?.kind==='film'?'film':guest?'participant':null;
    if(guest?.completed)a.avatar.wave?.();
   }
+  // Remote positions change only when a new server snapshot arrives.
+  const remote=actors.filter(a=>a.remote);
+  for(const a of remote)a.neighbors=remote.filter(b=>b!==a).map(b=>b.remote);
   draw(0);
  }
  // The player stopped to chat: this resident turns to face them and talks for a few seconds, then carries on.

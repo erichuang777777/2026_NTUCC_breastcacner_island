@@ -22,14 +22,14 @@ export function createApp({db,store,seed,world,checkpoints=null,env=process.env,
     const b=await body();need(typeof b.password==='string'&&b.password.length>=8&&b.password.length<=128,'密碼長度須為 8 至 128 字元。');const ip=context.ip||'unknown',key=digest(ip),bucket=(await db.query('INSERT INTO login_limits VALUES($1,1,$2) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN login_limits.reset_at<$3 THEN 1 ELSE login_limits.attempts+1 END,reset_at=CASE WHEN login_limits.reset_at<$3 THEN $2 ELSE login_limits.reset_at END RETURNING attempts',[key,now+300,now])).rows[0];need(bucket.attempts<=8,'嘗試過多，請五分鐘後再試。',429);const saved=(await db.query("SELECT value FROM content_settings WHERE key='password'")).rows[0];const hash=env.HOPE_ADMIN_PASSWORD_HASH||saved?.value;need(hash,'管理登入尚未完成部署設定。',503);need(await verifyPassword(b.password,hash),'密碼不正確。',401);const token=secret();await db.query('DELETE FROM admin_sessions WHERE expires<$1',[now]);await db.query('INSERT INTO admin_sessions VALUES($1,$2)',[digest(token),now+28800]);return json({authenticated:true},200,{'Set-Cookie':`hope_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800${url.protocol==='https:'?'; Secure':''}`});
    }
    if(path==='/api/admin/setup')throw new ApiError(403,'雲端管理密碼需由部署環境設定，不能公開註冊管理員。');
-   return await db.transaction(async q=>{const adminToken=digest(cookie(req,'hope_admin')),authenticated=!!(await q('SELECT token FROM admin_sessions WHERE token=$1 AND expires>$2',[adminToken,now])).rows.length;
+   return await db.transaction(async q=>{const session=cookie(req,'hope_admin'),adminToken=digest(session),authenticated=!!session&&!!(await q('SELECT token FROM admin_sessions WHERE token=$1 AND expires>$2',[adminToken,now])).rows.length;
     if(path==='/api/admin/session'&&method==='GET')return json({authenticated,configured:!!env.HOPE_ADMIN_PASSWORD_HASH||!!(await q("SELECT key FROM content_settings WHERE key='password'")).rows.length,today,cloud:true,chunkedUploads:true});
     if(path==='/api/admin/logout'&&method==='POST'){await q('DELETE FROM admin_sessions WHERE token=$1',[adminToken]);return json({ok:true},200,{'Set-Cookie':`hope_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${url.protocol==='https:'?'; Secure':''}`});}
     if(path.startsWith('/api/admin/'))need(authenticated,'請先登入管理介面。',401);
     // Clearing every wish is irreversible, so the request must carry the exact confirmation phrase.
     if(path==='/api/admin/wishes'){need(method==='DELETE','請重新整理頁面。',405);const b=await body();need(b.confirm==='清空所有願望','請輸入「清空所有願望」確認。');const deleted=Number((await q('SELECT COUNT(*) n FROM wishes')).rows[0].n);await q('DELETE FROM wishes');return json({deleted});}
     if(path==='/api/admin/entry'){if(method==='PATCH'){const b=await body();let u;try{u=new URL(b.url);}catch{throw new ApiError(400,'網址格式錯誤。');}need(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash,'請輸入 HTTPS 網站根網址。');await q("INSERT INTO content_settings VALUES('entry_url',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[u.origin]);}else need(method==='GET','操作不支援。',405);const entry=(await q("SELECT value FROM content_settings WHERE key='entry_url'")).rows[0];return json({url:env.HOPE_PUBLIC_URL||entry?.value||url.origin,localOnly:false,cloud:true});}
-    const ctx={req,path,method,q,json,body,seed,world,checkpoints,authenticated,adminToken,store,today,now};const response=await articleRoutes(ctx)||await eventRoutes(ctx);if(response)return response;
+    const ctx={req,path,method,q,json,body,seed,world,checkpoints,authenticated,adminToken,store,today,now,clock};const response=await articleRoutes(ctx)||await eventRoutes(ctx);if(response)return response;
     if(path==='/api/profiles'&&method==='GET')return json({profiles:(await q("SELECT * FROM resident_profiles WHERE status='draft' ORDER BY updated_at DESC LIMIT 100")).rows.map(publicProfile)});
     if(path==='/api/profiles'&&method==='POST'){const p=profile(await body()),row=(await q('INSERT INTO resident_profiles(id,status,display_name,role,appearance_json,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6) RETURNING *',[randomUUID(),'draft',p.displayName,p.role,JSON.stringify(p.appearance),stamp()])).rows[0];return json({profile:publicProfile(row)},201);}
     const match=path.match(/^\/api\/profiles\/([a-f0-9-]{36})$/);if(match){const id=match[1];if(method==='GET'){const r=(await q('SELECT * FROM resident_profiles WHERE id=$1',[id])).rows[0];need(r,'找不到角色。',404);return json({profile:publicProfile(r)});}if(method==='PATCH'){const p=profile(await body()),r=(await q("UPDATE resident_profiles SET role=$1,appearance_json=$2,display_name=$3,updated_at=$4 WHERE id=$5 AND status='draft' RETURNING *",[p.role,JSON.stringify(p.appearance),p.displayName,stamp(),id])).rows[0];need(r,'找不到可編輯角色。',404);return json({profile:publicProfile(r)});}if(method==='DELETE'){const r=await q("DELETE FROM resident_profiles WHERE id=$1 AND status='draft'",[id]);need(r.rowCount,'找不到可刪除角色。',404);return json({deleted:true});}}
@@ -48,6 +48,46 @@ export function createApp({db,store,seed,world,checkpoints=null,env=process.env,
    });
   }catch(e){if(e instanceof ApiError)return json({error:e.message},e.status);console.error('Hope API failure',{code:e.code||e.name});return json({error:'雲端服務暫時無法使用，請稍後重試。'},503);}
  }
- function stream(req){const encoder=new TextEncoder();let timer,closed=false,busy=false;const deadline=Date.now()+20000;return new Response(new ReadableStream({start(controller){const close=()=>{if(closed)return;closed=true;clearTimeout(timer);try{controller.close();}catch{}};const tick=async()=>{if(closed||busy)return;if(req.signal.aborted||Date.now()>deadline){close();return;}busy=true;try{const state=await residentFeed((s,a)=>db.query(s,a),taipeiDate(clock()),clock()/1000);if(!closed)controller.enqueue(encoder.encode('event: residents\ndata: '+JSON.stringify(state)+'\n\n'));}catch{close();}finally{busy=false;if(!closed)timer=setTimeout(tick,250);}};controller.enqueue(encoder.encode('retry: 500\n\n'));req.signal.addEventListener('abort',close,{once:true});tick();},cancel(){closed=true;clearTimeout(timer);}}),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'}});}
+ // All streams in this app instance subscribe to the same public feed.
+ const subscribers=new Set(),encoder=new TextEncoder();
+ let timer,reading=false;
+ async function broadcast(){
+  timer=null;
+  reading=true;
+  const batch=[...subscribers];
+  try{
+   const time=clock(),state=await residentFeed((s,a)=>db.query(s,a),taipeiDate(time),time/1000);
+   const frame=encoder.encode('event: residents\ndata: '+JSON.stringify(state)+'\n\n');
+   for(const client of batch)if(subscribers.has(client))client.controller.enqueue(frame.slice());
+  }catch{
+   for(const client of batch)client.close();
+  }finally{
+   reading=false;
+   if(subscribers.size)timer=setTimeout(broadcast,250);
+  }
+ }
+ function stream(req){
+  let expiry;
+  const client={close};
+  function close(){
+   if(!subscribers.delete(client))return;
+   clearTimeout(expiry);
+   req.signal.removeEventListener('abort',close);
+   client.controller?.close();
+   if(!subscribers.size){clearTimeout(timer);timer=null;}
+  }
+  return new Response(new ReadableStream({
+   start(controller){
+    client.controller=controller;
+    subscribers.add(client);
+    controller.enqueue(encoder.encode('retry: 500\n\n'));
+    if(req.signal.aborted)return close();
+    req.signal.addEventListener('abort',close,{once:true});
+    expiry=setTimeout(close,20000);
+    if(!reading&&!timer)timer=setTimeout(broadcast,0);
+   },
+   cancel(){client.controller=null;close();}
+  }),{headers:{'Content-Type':'text/event-stream','Cache-Control':'no-store','X-Accel-Buffering':'no'}});
+ }
  return handler;
 }

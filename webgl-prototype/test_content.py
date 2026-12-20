@@ -154,14 +154,21 @@ class ContentTests(unittest.TestCase):
     def test_phone_capacity_expiry_and_priority_in_display_feed(self):
         self.setup_admin();event=self.request('/api/admin/events','POST',{'title':'容量測試','date':today()})[1]
         users=[]
-        for i in range(8):
+        for i in range(21):
             user=self.request('/api/events/join','POST',{'eventId':event['id'],'name':str(i)})[1];users.append(user);self.token=user['token']
-            self.assertEqual(self.request('/api/participant/control')[0],200 if i<7 else 409)
-        # New attendees must not push active controllers out of the visible seven seats.
-        for i in range(8):self.request('/api/events/join','POST',{'eventId':event['id'],'name':'新加入'+str(i)})
-        feed=self.request('/api/events/residents')[1]['profiles'];self.assertTrue(all(p['position'] for p in feed[:7]))
+            self.assertEqual(self.request('/api/participant/control')[0],200 if i<20 else 409)
+        # New attendees must not push active controllers out of the visible controller seats.
+        for i in range(15):self.request('/api/events/join','POST',{'eventId':event['id'],'name':'新加入'+str(i)})
+        feed=self.request('/api/events/residents')[1]['profiles'];self.assertEqual(len(feed),30);self.assertTrue(all(p['position'] for p in feed[:20]))
         with self.app.connect() as db:db.execute('UPDATE player_positions SET updated_at=0')
         self.token=users[-1]['token'];self.assertEqual(self.request('/api/participant/control')[0],200)
+
+        endpoint='/api/admin/events/'+event['id']
+        for status in ['closed','open']:
+            self.assertEqual(self.request(endpoint,'PATCH',{'status':status})[0],200)
+        self.assertFalse(any(p['position'] for p in self.request('/api/events/residents')[1]['profiles']))
+        self.assertEqual(self.request('/api/participant/control','POST',{'dx':1,'dz':0,'sequence':2})[0],409)
+        self.assertEqual(self.request('/api/participant/control')[0],200)
 
     def test_existing_control_positions_survive_realtime_schema_upgrade(self):
         import sqlite3

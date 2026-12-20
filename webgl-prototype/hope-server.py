@@ -138,8 +138,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(200, {'profile': self.public_profile(row)})
             return
         relative = unquote(parsed.path).lstrip('/') or 'taiwan-study.html'
-        target = (WEB_ROOT / relative).resolve()
-        if not target.is_relative_to(WEB_ROOT) or not target.is_file():
+        entry = WEB_ROOT / relative
+        target = entry.resolve()
+        # Only a matching source link may leave dist. Never expose data or server files.
+        source_link = (entry.is_symlink() and '..' not in entry.parts
+                       and target == ROOT / relative
+                       and (target.parent == ROOT and target.suffix in {'.js', '.html', '.css'}
+                            or target == ROOT / 'vendor/qrcode.mjs'))
+        if not (target.is_relative_to(WEB_ROOT) or source_link) or not target.is_file():
             self.send_error(404)
             return
         data = target.read_bytes()

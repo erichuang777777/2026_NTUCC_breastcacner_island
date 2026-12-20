@@ -11,6 +11,7 @@
 - Netlify Database（Postgres）：保存內容、活動、角色、控制序號與願望；以交易、鎖與版本條件避免跨裝置互相覆寫。
 - Netlify Blobs：保存附件；分段上傳支援 12 MB，草稿附件只限管理者讀取。
 - 闖關：三題四選一，答對／答錯動畫；管理頁可看各題正確率、首次作答正確率與選項分布。
+- 同日開放的活動共用 20 個操控名額，畫面優先顯示操控者，最多 30 位參加者，另保留 5 位故事角色。90 秒未更新或結束活動即釋出名額，重新開放後須重新連線，保留報名與闖關進度。
 - 角色移動：伺服器驗證方向、速度及碰撞，前端保留預測／修正；SSE 短連線輪替，失敗時以 polling 補送。
 
 `skills/portrait-to-3d` 為製作人物模型的 Codex skill，不是病患端即時捏臉編輯器。網站上的角色設定仍使用已建立的角色與外觀選項。
@@ -44,7 +45,7 @@ npm run dev:api
 
 `dev:api` 使用 `.netlify/hope-dev` 中的獨立 PGlite 與附件，不碰原本 SQLite。管理登入需預先設定 `HOPE_ADMIN_PASSWORD_HASH`。預設 `http://127.0.0.1:8002`，可用 `PORT` 調整。
 
-原本 Python 服務仍可於本機使用：`python3 webgl-prototype/hope-server.py --port 8001`，來源頁面修改後需同步 `webgl-prototype/dist`。Netlify 只發布 build 產生的 `public`，不會部署 Python 服務。
+原本 Python 服務仍可於本機使用：`python3 webgl-prototype/hope-server.py --port 8001`，`webgl-prototype/dist` 內已連結的前端檔案直接讀取同名來源，需使用支援符號連結的檔案系統。新增頁面及素材仍須同步。Netlify 只發布 build 產生的 `public`，不會部署 Python 服務。
 
 ## 主要入口
 

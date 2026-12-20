@@ -267,7 +267,14 @@ class ContentService:
                 require(re.fullmatch(r'\d{4}-\d{2}-\d{2}',date),'活動日期格式錯誤。');datetime.strptime(date,'%Y-%m-%d')
                 eid=str(uuid.uuid4());code=secrets.token_hex(3).upper();db.execute('INSERT INTO events VALUES(?,?,?,?,?,?,?)',(eid,code,title,date,'open',json.dumps(self.seed['questions'],ensure_ascii=False),stamp()));db.commit();h.send_json(201,dict(id=eid,code=code,title=title,date=date,status='open'));return
         if path.startswith('/api/admin/events/') and method=='PATCH':
-            b=self.body(h);require(b.get('status') in ('open','closed'),'活動狀態錯誤。');cursor=db.execute('UPDATE events SET status=? WHERE id=?',(b['status'],path.rsplit('/',1)[-1]));require(cursor.rowcount,'找不到活動。',404);db.commit();h.send_json(200,{'ok':True});return
+            b=self.body(h);require(b.get('status') in ('open','closed'),'活動狀態錯誤。');eid=path.rsplit('/',1)[-1]
+            db.execute('BEGIN IMMEDIATE')
+            event=db.execute('SELECT status FROM events WHERE id=?',(eid,)).fetchone()
+            require(event,'找不到活動。',404)
+            if event['status']!=b['status']:
+                db.execute('DELETE FROM player_positions WHERE profile_id IN (SELECT profile_id FROM participants WHERE event_id=?)',(eid,))
+                db.execute('UPDATE events SET status=? WHERE id=?',(b['status'],eid))
+            db.commit();h.send_json(200,{'ok':True});return
         if path=='/api/events/today' and method=='GET':
             h.send_json(200,{'events':[dict(r) for r in db.execute("SELECT id,title,date FROM events WHERE date=? AND status='open'",(today(),))]});return
         if path=='/api/events/join' and method=='POST':
@@ -323,7 +330,7 @@ class ContentService:
         raise ApiError(404,'找不到這項服務。')
 
     def resident_feed(self,db):
-        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE e.date=? AND e.status='open' ORDER BY CASE WHEN w.updated_at>? THEN 0 ELSE 1 END,p.created_at DESC LIMIT 12",(today(),time.time()-90)).fetchall()
+        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE e.date=? AND e.status='open' ORDER BY CASE WHEN w.updated_at>? THEN 0 ELSE 1 END,p.created_at DESC,p.id LIMIT 30",(today(),time.time()-90)).fetchall()
         from hope_world import active_positions,position_dict
         positions={r['profile_id']:position_dict(r) for r in active_positions(db)}
         return {'serverTime':time.time(),'profiles':[dict(id=r['id'],displayName=r['display_name'],role=r['role'],appearance=json.loads(r['appearance_json']),completed=bool(r['completed_at']),position=positions.get(r['id'])) for r in rows]}
@@ -362,14 +369,14 @@ class ContentService:
         if urlsplit(h.path).path.endswith('/release'):
             require(h.command=='POST','請使用 POST。',405);self.body(h)
             db.execute('DELETE FROM player_positions WHERE profile_id=?',(profile,));db.commit();h.send_json(200,{'ok':True});return
-        require(len(others)<7,'目前已有 7 位島民正在操控，請稍後再加入。',409)
-        require(position or h.command=='GET','請重新開啟手機搖桿以取得操控權。',409)
+        require(len(others)<20,'目前已有 20 位島民正在操控，請稍後再加入。',409)
+        require(h.command=='GET' or (position and position['updated_at']>now-90),'請重新開啟手機搖桿以取得操控權。',409)
         if not position:
             x,z=self.world.spawn(others)
             db.execute('INSERT INTO player_positions(profile_id,x,z,heading,sequence,updated_at) VALUES(?,?,?,0,0,?)',(profile,x,z,now))
             position=db.execute('SELECT * FROM player_positions WHERE profile_id=?',(profile,)).fetchone()
         if h.command=='GET':
-            if position['updated_at']<now-90 and any(math.hypot(position['x']-o[0],position['z']-o[1])<.7 for o in others):
+            if position['updated_at']<=now-90 and any(math.hypot(position['x']-o[0],position['z']-o[1])<.7 for o in others):
                 x,z=self.world.spawn(others);db.execute('UPDATE player_positions SET x=?,z=? WHERE profile_id=?',(x,z,profile))
             db.execute('UPDATE player_positions SET updated_at=?,input_dx=0,input_dz=0 WHERE profile_id=?',(now,profile));position=db.execute('SELECT * FROM player_positions WHERE profile_id=?',(profile,)).fetchone()
         if h.command=='POST':

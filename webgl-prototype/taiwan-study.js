@@ -16,7 +16,7 @@ import {createLandmarkGardens} from './hope-landmark-gardens.js?v=18';
 import {createSouthPark} from './hope-south.js?v=2';
 import {createTowerGlow,towerLabel} from './hope-tower-glow.js?v=1';
 import {buildLandscapes,themes} from './hope-landscapes.js?v=26';
-import {createCrowd} from './hope-crowd.js?v=27';
+import {createCrowd} from './hope-crowd.js?v=28';
 import {createEnvironment} from './hope-environment.js?v=25';
 import {createWishSky} from './hope-wishes.js?v=30';
 import {educationStations,challengeQuestions} from './hope-education.js?v=17';
@@ -407,7 +407,7 @@ const filmResidents=filmCharacterStyles.map(spec=>({id:'film-'+spec.id,displayNa
 let guestProfiles=[],povProfile=null,povPosition=null,povYaw=0,povPitch=0,povPointer=null,povLocated=false;const povTouches=new Map();let povPinchDistance=0;
 function applyResidents(){
  // Five unique story characters stay present; the remaining capacity uses the original cast.
- const guests=guestProfiles.filter(p=>!phonePOV||p.id!==povProfile).slice(0,15);crowd.setCount(Math.max(Number(document.querySelector('#population').value),filmResidents.length+guests.length));
+ const guests=guestProfiles.filter(p=>!phonePOV||p.id!==povProfile).slice(0,30);crowd.setCount(Math.max(Number(document.querySelector('#population').value),filmResidents.length+guests.length));
  crowd.setGuests([...filmResidents,...guests]);updateResidentFollowOptions();
 }
 let residentFeed=null;

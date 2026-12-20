@@ -18,7 +18,40 @@ export const pieces=modelPieces.map(p=>({...p,center:p.center.map(n=>n*WORLD_SCA
 export const routes=[];
 for(let row=0;row<5;row++)for(const f of [.26,.5,.74]){const v=bandV(row,f);routes.push(Array.from({length:61},(_,i)=>mapPoint(seamAt(v)*.5+i/60*.5,v)));}
 for(const col of [0,1])routes.push(Array.from({length:241},(_,i)=>{const v=bandV(0,.26)+i/240*(bandV(4,.74)-bandV(0,.26));return mapPoint(col?(1+seamAt(v))/2:seamAt(v)/2,v);}));
-export function routeClearance(x,z){return Math.min(...routes.flat().map(p=>Math.hypot(x-p[0],z-p[1])));}
+// Split the static route samples along their longest axis. Keep routes in walking order.
+function routeTree(points){
+ const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs);
+ const node={left,right,top,bottom};
+ if(points.length<=8)return {...node,points};
+ const axis=right-left>bottom-top?0:1,mid=points.length>>1;
+ points.sort((a,b)=>a[axis]-b[axis]);
+ return {...node,a:routeTree(points.slice(0,mid)),b:routeTree(points.slice(mid))};
+}
+const tree=routeTree(routes.flat());
+function bound(node,x,z){
+ const dx=Math.max(node.left-x,x-node.right,0),dz=Math.max(node.top-z,z-node.bottom,0);
+ return dx*dx+dz*dz;
+}
+// Round the pruning threshold outward; Math.hypot still decides the returned distance.
+const margin=1+8*Number.EPSILON;
+function nearest(node,x,z,best){
+ if(node.points){
+  for(const p of node.points){
+   const dx=x-p[0],dz=z-p[1];
+   if(dx*dx+dz*dz<=best*best*margin)best=Math.min(best,Math.hypot(dx,dz));
+  }
+  return best;
+ }
+ const a=bound(node.a,x,z),b=bound(node.b,x,z);
+ if(Math.min(a,b)>best*best*margin)return best;
+ best=nearest(a<b?node.a:node.b,x,z,best);
+ return Math.max(a,b)<=best*best*margin?nearest(a<b?node.b:node.a,x,z,best):best;
+}
+export function routeClearance(x,z){
+ if(!Number.isFinite(x)||!Number.isFinite(z))return Math.hypot(x,z);
+ return nearest(tree,x,z,Infinity);
+}
 // Short shared shore tips connect all ten pieces, without elevated bridges.
 export const joins=[];
 function addJoin(point,a,b){

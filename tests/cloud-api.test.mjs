@@ -39,7 +39,7 @@ test('cloud API preserves publishing, authorization, events, controls, uploads a
   assert.equal((await call('admin/events/'+event.id+'/stats','GET',undefined,{noCookie:true})).status,401);
   const empty=await ok('admin/events','POST',{title:'未作答的統計',date:(await ok('admin/session')).today});const e=await ok('admin/events/'+empty.id+'/stats');assert.equal(e.accuracy,null);assert.equal(e.firstAccuracy,null);assert.equal(e.questions.length,3);
  });
- await t.test('server-authoritative movement, duplicate sequence, capacity and release',async()=>{bearer=user.token;const control=await ok('participant/control');version=control.position.sequence;const start=control.position;secondUser=await ok('events/join','POST',{eventId:event.id,name:'第二位'});bearer=secondUser.token;const other=await ok('participant/control');bearer=user.token;await ok('participant/control','POST',{dx:1,dz:0,sequence:version+1});clock+=150;const moved=await ok('participant/control','POST',{dx:1,dz:0,sequence:version+2,x:9999,profileId:other.profileId});assert(Math.hypot(moved.position.x-start.x,moved.position.z-start.z)<=.31);assert.deepEqual((await ok('participant/control','POST',{dx:0,dz:1,sequence:version+2})).position,moved.position);assert.equal((await call('participant/control','POST',{dx:2,dz:0,sequence:5})).status,400);const users=[user,secondUser];for(let i=0;i<6;i++){const u=await ok('events/join','POST',{eventId:event.id,name:'名額'+i});users.push(u);bearer=u.token;assert.equal((await call('participant/control')).status,i<5?200:409);}const feed=await ok('events/residents');assert(feed.profiles.every(p=>Number.isInteger(p.progress)));assert.equal(feed.profiles.filter(x=>x.position).length,7);bearer=user.token;await ok('participant/control/release','POST',{});assert.equal((await call('participant/control','POST',{dx:0,dz:0,sequence:10})).status,409);bearer=users.at(-1).token;await ok('participant/control');bearer='';});
+ await t.test('server-authoritative movement, duplicate sequence, capacity and release',async()=>{bearer=user.token;const control=await ok('participant/control');version=control.position.sequence;const start=control.position;secondUser=await ok('events/join','POST',{eventId:event.id,name:'第二位'});bearer=secondUser.token;const other=await ok('participant/control');bearer=user.token;await ok('participant/control','POST',{dx:1,dz:0,sequence:version+1});clock+=150;const moved=await ok('participant/control','POST',{dx:1,dz:0,sequence:version+2,x:9999,profileId:other.profileId});assert(Math.hypot(moved.position.x-start.x,moved.position.z-start.z)<=.31);assert.deepEqual((await ok('participant/control','POST',{dx:0,dz:1,sequence:version+2})).position,moved.position);assert.equal((await call('participant/control','POST',{dx:2,dz:0,sequence:5})).status,400);const users=[user,secondUser];for(let i=0;i<19;i++){const u=await ok('events/join','POST',{eventId:event.id,name:'名額'+i});users.push(u);bearer=u.token;assert.equal((await call('participant/control')).status,i<18?200:409);}const feed=await ok('events/residents');assert(feed.profiles.every(p=>Number.isInteger(p.progress)));assert.equal(feed.profiles.filter(x=>x.position).length,20);bearer=user.token;await ok('participant/control/release','POST',{});assert.equal((await call('participant/control','POST',{dx:0,dz:0,sequence:10})).status,409);bearer=users.at(-1).token;await ok('participant/control');bearer='';});
  await t.test('SSE includes shared positions and can be cancelled',async()=>{const abort=new AbortController(),res=await app(new Request('https://hope.example/api/events/resident-stream',{signal:abort.signal}));assert.match(res.headers.get('content-type'),/text\/event-stream/);const reader=res.body.getReader();const first=await reader.read();assert.match(new TextDecoder().decode(first.value),/retry/);const next=await reader.read();assert.match(new TextDecoder().decode(next.value),/event: residents/);await reader.cancel();abort.abort();});
  await t.test('wishes are shared; text and mutation rights remain with owner',async()=>{const adminCookie=cookie;cookie='';const first=await ok('wishes'),ownerCookie=cookie;assert.equal(first.wishes.length,0);const id='wish-'+'b'.repeat(32);await ok('wishes','POST',{id,text:'私人願望',island:2});const second=await call('wishes','GET',undefined,{noCookie:true});assert.equal(second.body.wishes[0].text,'');assert.equal(second.body.wishes[0].canEdit,false);assert.equal((await call('wishes/'+id,'PATCH',{status:'completed'},{noCookie:true})).status,403);cookie=ownerCookie;await ok('wishes/'+id,'PATCH',{status:'completed'});await ok('wishes/'+id,'PATCH',{status:'archived'});assert.equal((await ok('wishes')).wishes[0].status,'archived');cookie=adminCookie;});
  await t.test('還願碼 moves wishes to another phone without personal data',async()=>{const adminCookie=cookie;cookie='';const {key}=await ok('wishes/key','POST',{});assert.match(key,/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);assert.equal((await ok('wishes/key','POST',{})).key,key);const id='wish-'+'c'.repeat(32);await ok('wishes','POST',{id,text:'換手機也找得到',island:1});
@@ -49,5 +49,55 @@ test('cloud API preserves publishing, authorization, events, controls, uploads a
   cookie='hope_wisher='+'x'.repeat(40);const legacy='wish-'+'e'.repeat(32);await ok('wishes','POST',{id:legacy,text:'舊版願望',island:0});const upgraded=await ok('wishes/key','POST',{});assert.notEqual(upgraded.key,key);assert.equal((await ok('wishes')).wishes.find(w=>w.id===legacy).canEdit,true);cookie=adminCookie;});
  await t.test('only a signed-in admin with the exact phrase can clear every wish',async()=>{const adminCookie=cookie;cookie='';assert.equal((await call('admin/wishes','DELETE',{confirm:'清空所有願望'})).status,401);cookie=adminCookie;assert.equal((await call('admin/wishes','DELETE',{confirm:'清空'})).status,400);const total=(await ok('wishes')).wishes.length;cookie=adminCookie;assert(total>0);assert.equal((await ok('admin/wishes','DELETE',{confirm:'清空所有願望'})).deleted,total);assert.equal((await ok('wishes')).wishes.length,0);cookie=adminCookie;});
  await t.test('closed activity rejects movement and answers',async()=>{await ok('admin/events/'+event.id,'PATCH',{status:'closed'});bearer=secondUser.token;assert.equal((await call('participant/control')).status,409);bearer='';});
+ await t.test('reopening discards only that event’s leases, retaining participants and progress',async()=>{
+  const path='admin/events/'+event.id;
+  await ok(path,'PATCH',{status:'open'});
+  assert.equal((await ok('events/residents')).profiles.filter(p=>p.position).length,0);
+  bearer=user.token;
+  assert.equal((await ok('participant')).progress,3);
+  assert.equal((await call('participant/control','POST',{dx:1,dz:0,sequence:10})).status,409);
+  await ok('participant/control');
+  await ok(path,'PATCH',{status:'open'});
+  assert.equal((await ok('events/residents')).profiles.filter(p=>p.position).length,1);
+  await ok(path,'PATCH',{status:'closed'});bearer='';
+ });
+ await t.test('for each quiz choice, retries preserve progress, identity and first-attempt totals',async()=>{
+  const e=await ok('admin/events','POST',{title:'重送測試',date:(await ok('admin/session')).today});
+  for(let choice=0;choice<4;choice++){
+   const body={eventId:e.id,name:'重送'+choice,joinToken:'retry_'+String(choice).repeat(32)};
+   const u=await ok('events/join','POST',body);
+   bearer=u.token;
+   await stand(u.id,0);
+   const answer={index:0,choice,attemptId:'answer-retry-test-'+choice};
+   const first=await ok('participant/answer','POST',answer);
+   assert.equal(first.progress,Number(choice===seed.questions[0].answer));
+   for(let retry=0;retry<=choice;retry++){
+    assert.equal((await ok('events/join','POST',body)).id,u.id);
+    assert.deepEqual(await ok('participant/answer','POST',answer),first);
+    assert.equal((await call('participant/answer','POST',{...answer,choice:(choice+1)%4})).status,409);
+   }
+   await ok('participant/control/release','POST',{});
+   bearer='';
+  }
+  const stats=(await ok('admin/events/'+e.id+'/stats')).questions[0];
+  assert.equal(stats.firstCount,4);assert.equal(stats.correct,1);assert.equal(stats.accuracy,25);
+ });
+ await t.test('out-of-order control packets retain the greatest sequence and expire at 90s',async()=>{
+  const e=await ok('admin/events','POST',{title:'位置測試',date:(await ok('admin/session')).today});
+  bearer=(await ok('events/join','POST',{eventId:e.id,name:'位置測試'})).token;
+  const {profileId}=await ok('participant/control');
+  let high=0;
+  for(let i=1;i<=40;i++){
+   const sequence=i*17%41;
+   const {position}=await ok('participant/control','POST',{sequence,dx:i%2,dz:0});
+   high=Math.max(high,sequence);assert.equal(position.sequence,high);
+  }
+  const guest=async()=>(await ok('events/residents')).profiles.find(p=>p.id===profileId);
+  clock+=89999;assert.equal((await guest()).position.sequence,high);
+  clock+=1;assert.equal((await guest()).position,null);
+  assert.equal((await call('participant/control','POST',{dx:0,dz:0,sequence:high+1})).status,409);
+  assert.equal((await ok('participant/control')).position.sequence,high);
+  bearer='';
+ });
  await pg.close();
 });

@@ -63,6 +63,10 @@ test('unique film residents stay separate from configurable participant models',
  const count=builds.length;crowd.setGuests(profiles);assert.equal(builds.length,count,'polling must not duplicate or rebuild unchanged characters');
  crowd.setCount(6);crowd.setGuests(profiles);assert.equal(crowd.audit().filmCast,5);
  crowd.setCount(12);crowd.setGuests(profiles);assert.equal(crowd.audit().filmCast,5);assert.equal(crowd.audit().guests,1);
+ const visitors=Array.from({length:30},(_,i)=>({...participant,id:'visitor'+i,
+  position:i<20?{x:i%5-2,z:Math.floor(i/5)-2,heading:0,sequence:1}:null}));
+ crowd.setCount(35);crowd.setGuests([...cast,...visitors]);crowd.update(.05,1,false);
+ assert.equal(crowd.audit().filmCast,5);assert.equal(crowd.audit().guests,30);assert.equal(crowd.audit().controlled,20);
 });
 
 test('phone-controlled actors follow shared positions without rebuilding models or resuming NPC routes',()=>{
