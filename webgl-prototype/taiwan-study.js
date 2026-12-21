@@ -1,24 +1,28 @@
+import {createTree,addCats} from './hope-grove.js?v=1';
+import {createPassport} from './hope-passport.js?v=1';
+import {treePoint,cats} from './hope-exploration.js?v=1';
 import {showQuizFeedback,labelQuizChoice} from './hope-quiz-feedback.js?v=1';
 import * as THREE from 'three';
-import {connectResidentFeed} from './hope-resident-feed.js?v=24';
+import {connectResidentFeed} from './hope-resident-feed.js?v=25';
 import {DAY_CYCLE_MS,sampleDayCycle,phaseOffset} from './hope-day-cycle.js?v=23';
 import {createCelestial} from './hope-celestial.js?v=29';
-import {createNightFX} from './hope-night.js?v=1';
+import {createNightFX} from './hope-night.js?v=3';
 import {applySway} from './hope-wind.js?v=1';
 import {createPostFX,inverseAces} from './hope-postfx.js?v=1';
-import {pieces,joins,mapPoint,seamAt,onLand,bandV,routeClearance,WORLD_SCALE,SHORE_JOIN_RADIUS,insidePolygon} from './taiwan-layout.js?v=15';
+import {pieces,joins,mapPoint,seamAt,onLand,bandV,routeClearance,MAP_RATIO,WORLD_SCALE,SHORE_JOIN_RADIUS,insidePolygon} from './taiwan-layout.js?v=17';
 import {characterStyles,filmCharacterStyles} from './hope-characters.js?v=22';
-import {loadAvatarLibrary,createAvatar} from './hope-avatar.js?v=50';
+import {loadAvatarLibrary,createAvatar} from './hope-avatar.js?v=51';
 import {randomAccessories} from './hope-accessory-catalog.js?v=1';
 // Everyone on the island is drawn smaller so the same land feels larger and holds a bigger crowd.
 const PEOPLE=.72,EYE=.8*PEOPLE;
-import {createLandmarkGardens} from './hope-landmark-gardens.js?v=18';
-import {createSouthPark} from './hope-south.js?v=2';
+import {createLandmarkGardens} from './hope-landmark-gardens.js?v=21';
+import {buildSights} from './taiwan-sights.js?v=2';
+import {createSouthPark} from './hope-south.js?v=4';
 import {createTowerGlow,towerLabel} from './hope-tower-glow.js?v=1';
-import {buildLandscapes,themes} from './hope-landscapes.js?v=26';
-import {createCrowd} from './hope-crowd.js?v=28';
-import {createEnvironment} from './hope-environment.js?v=25';
-import {createWishSky} from './hope-wishes.js?v=30';
+import {buildLandscapes,themes} from './hope-landscapes.js?v=28';
+import {createCrowd} from './hope-crowd.js?v=31';
+import {createEnvironment} from './hope-environment.js?v=27';
+import {createWishSky} from './hope-wishes.js?v=32';
 import {educationStations,challengeQuestions} from './hope-education.js?v=17';
 import {loadPublishedEducation,readingKey,appendArticle} from './hope-education-live.js?v=21';
 educationStations.forEach(s=>s.items=[]);
@@ -30,14 +34,14 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {playSound,showBanner,bindSoundToggle,startAmbience,footstep} from './hope-arrival.js?v=2';
-import {createPlay} from './hope-play.js?v=10';
+import {createPlay} from './hope-play.js?v=12';
 
 const phonePOV=new URLSearchParams(location.search).get('phone-pov')==='1'&&parent!==window;
 if(phonePOV)document.body.dataset.phonePov='true';
 const scene=new THREE.Scene();scene.background=new THREE.Color('#c8dfdc');scene.fog=new THREE.Fog('#c8dfdc',110,250);
 const renderer=new THREE.WebGLRenderer({antialias:!phonePOV});renderer.setPixelRatio(Math.min(devicePixelRatio,phonePOV?1:1.5));renderer.shadowMap.enabled=!phonePOV;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;document.body.prepend(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(38,1,.1,900);camera.position.set(11,10,16);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.5,0);controls.enableDamping=true;controls.minDistance=2.5;controls.maxDistance=140;controls.maxPolarAngle=Math.PI*.47;controls.enablePan=true;controls.screenSpacePanning=true;controls.enableZoom=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enabled=!phonePOV;
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.5,0);controls.enableDamping=true;controls.minDistance=2.5;controls.maxDistance=235;controls.maxPolarAngle=Math.PI*.47;controls.enablePan=true;controls.screenSpacePanning=true;controls.enableZoom=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;controls.enabled=!phonePOV;
 let cameraPanMode=false,cameraPanPointer=null;const cameraPanButton=document.querySelector('#camera-pan');cameraPanButton.onclick=()=>{cameraPanMode=!cameraPanMode;controls.mouseButtons.LEFT=cameraPanMode?null:THREE.MOUSE.ROTATE;cameraPanButton.setAttribute('aria-pressed',String(cameraPanMode));cameraPanButton.textContent=cameraPanMode?'平移中・點此結束':'平移鏡頭';renderer.domElement.style.cursor=cameraPanMode?'grab':'';};renderer.domElement.addEventListener('pointerdown',e=>{if(!cameraPanMode||e.button!==0)return;cameraPanPointer={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);renderer.domElement.style.cursor='grabbing';e.preventDefault();});renderer.domElement.addEventListener('pointermove',e=>{if(!cameraPanPointer||cameraPanPointer.id!==e.pointerId)return;const dx=e.clientX-cameraPanPointer.x,dy=e.clientY-cameraPanPointer.y;cameraPanPointer.x=e.clientX;cameraPanPointer.y=e.clientY;const scale=2*controls.target.distanceTo(camera.position)*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/renderer.domElement.clientHeight,right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0),up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1),shift=right.multiplyScalar(-dx*scale).add(up.multiplyScalar(dy*scale));camera.position.add(shift);controls.target.add(shift);e.preventDefault();});function finishCameraPan(e){if(cameraPanPointer&&cameraPanPointer.id===e.pointerId){cameraPanPointer=null;renderer.domElement.style.cursor=cameraPanMode?'grab':'';}}renderer.domElement.addEventListener('pointerup',finishCameraPan);renderer.domElement.addEventListener('pointercancel',finishCameraPan);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 // Image-based ambient light + reflections (skipped for the lightweight phone POV frame).
@@ -56,11 +60,13 @@ function box(parent,mat,x,y,z,w,h,d,r=.05){const seg=r<.06?1:2;return mesh(cache
 function cylinder(parent,mat,x,y,z,top,bottom,h,n=64){const seg=Math.max(8,Math.min(n,32,Math.round(10+12*Math.max(top,bottom))));return mesh(cachedGeometry(['cyl',top,bottom,h,seg].join('|'),()=>new THREE.CylinderGeometry(top,bottom,h,seg)),mat,parent,x,y,z);}
 const island=new THREE.Group();island.name='taiwan-ten-islands';scene.add(island);
 const baseY=.7,topY=.7;
-const [towerX,towerZ]=pieces[4].center;
-const spawn=mapPoint(seamAt(bandV(3,.60))/2,bandV(3,.60));
-const hospitalPoint=[3.75,-2];
-const hospitalRadius=4.2;
-const colliders=[{x:towerX,z:towerZ,r:1.44},{x:hospitalPoint[0],z:hospitalPoint[1],r:hospitalRadius,halfX:3.52,halfZ:2.5}],lamps=[];
+const hospitalPoint=[8,-40],hospitalWidth=10.5,hospitalRadius=6.2;
+const towerPoint=[.6,-39.4],[towerX,towerZ]=towerPoint;
+const directorPoint=[hospitalPoint[0],hospitalPoint[1]+4.6],spawn=[8,-32];
+const campusPlaces=[{name:'臺大癌醫中心',point:hospitalPoint},{name:'希望燈塔',point:towerPoint}];
+const colliders=[{x:towerX,z:towerZ,r:1.44},
+ {x:hospitalPoint[0],z:hospitalPoint[1],r:hospitalRadius,halfX:hospitalWidth/2,halfZ:3.23},
+ {x:directorPoint[0],z:directorPoint[1],r:.26}],lamps=[];
 const islandLabels=[];
 const hospitalNightMaterials=[],hospitalLights=[];let illuminatedHospitalWindows=0;
 const islandColors=['#a5b68c','#c2bd98','#9fb9a1','#c7b0b3','#a7b880','#aab8c2','#c3bd8b','#a9bcb0','#bab393','#bdc79b'];
@@ -91,12 +97,14 @@ for(const p of pieces)for(let k=0;k<6;k++){
  for(const [a,b,c,r] of [[0,1.55,0,.62],[-.42,1.34,.04,.48],[.4,1.45,.06,.48],[.03,1.9,-.05,.41]])ball(tree,p.id%3===0?pink:leaf,a,b,c,r,r*.88,r);
  colliders.push({x,z,r:.17});
 }
-for(const p of pieces){const [x,z]=p.center;if(p.id===5)continue;const m=new THREE.MeshStandardMaterial({color:'#fff0ba',emissive:'#ffc76e',emissiveIntensity:1});cylinder(island,wood,x,1.0,z,.025,.035,.6,8);box(island,m,x,1.36,z,.13,.18,.13,.02);lamps.push(m);}
+for(const p of pieces){const [x,z]=p.center;if(colliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.2))continue;const m=new THREE.MeshStandardMaterial({color:'#fff0ba',emissive:'#ffc76e',emissiveIntensity:1});cylinder(island,wood,x,1.0,z,.025,.035,.6,8);box(island,m,x,1.36,z,.13,.18,.13,.02);lamps.push(m);}
 const sea=mesh(new THREE.PlaneGeometry(640,640,100,100),material('sea','#60a8b3',.42),scene,0,-.59,0);sea.rotation.x=-Math.PI/2;sea.castShadow=false;
 
 const characterTools={material,ball,box,mesh,cylinder};
 const landscape=buildLandscapes({island,material,mesh,box,ball,cylinder,colliders,createCharacter:()=>null,towerX,towerZ});
-const environment=createEnvironment({scene,island,sea,mesh,ball,box,cylinder,material,colliders,phonePOV});const nightFX=createNightFX({scene,towerPosition:new THREE.Vector3(towerX,6.2,towerZ),pixelRatio:renderer.getPixelRatio(),phonePOV});
+const environment=createEnvironment({scene,island,sea,mesh,ball,box,cylinder,material,colliders,phonePOV});
+const sights=buildSights({island,material,mesh,ball,box,cylinder,colliders});
+const nightFX=createNightFX({scene,towerPosition:new THREE.Vector3(towerX,6.2,towerZ),pixelRatio:renderer.getPixelRatio(),phonePOV});
 const loading=document.querySelector('#loading'),progress=document.createElement('span'),retry=document.createElement('button');
 progress.textContent='正在載入島民與地標…';
 retry.textContent='重新載入';retry.hidden=true;retry.onclick=()=>location.reload();
@@ -127,14 +135,18 @@ function changeCharacter(index,moveCamera=true){
  if(moveCamera)setView('person');
 }
 const gardens=createLandmarkGardens({scene,island,material,mesh,ball,box,cylinder,colliders,hospitalPoint,towerX,towerZ});
+const hopeTree=createTree(scene);
+addCats({island,mesh,ball,material});
+colliders.push({x:treePoint[0],z:treePoint[1],r:.31});
 const south=createSouthPark({island,material,mesh,ball,box,cylinder,colliders,phonePOV});
 // Bake one continuous meadow and soft contact shadows across the ten ground meshes.
 function shadeLawns(){
  const canvas=document.createElement('canvas'),density=phonePOV?16:32;
  canvas.width=32*density;canvas.height=64*density;
  const ctx=canvas.getContext('2d');
- ctx.scale(density,density);ctx.translate(16,32);
- ctx.fillStyle='#fff';ctx.fillRect(-16,-32,32,64);
+ const w=48*MAP_RATIO,h=2*w;
+ ctx.scale(canvas.width/w,canvas.height/h);ctx.translate(w/2,h/2);
+ ctx.fillStyle='#fff';ctx.fillRect(-w/2,-h/2,w,h);
  let seed=1729;
  function random(){seed=seed*16807%2147483647;return seed/2147483647;}
  function shade(x,z,w,h,color){
@@ -143,8 +155,8 @@ function shadeLawns(){
   gradient.addColorStop(0,color);gradient.addColorStop(1,color.slice(0,7)+'00');
   ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);ctx.restore();
  }
- for(let i=0;i<1150;i++){
-  const x=random()*32-16,z=random()*64-32;
+ for(let i=0;i<2550*MAP_RATIO**2;i++){
+  const x=(random()-.5)*w,z=(random()-.5)*h;
   shade(x,z,.5+random()*1.6,.4+random(),i%2?'#67955c44':'#ffc67740');
   ctx.fillStyle='#52764960';
   for(let j=0;j<9;j++){
@@ -157,22 +169,27 @@ function shadeLawns(){
  const map=new THREE.CanvasTexture(canvas);map.flipY=false;
  for(const {geometry,material} of lawns){
   const {position,uv}=geometry.attributes;
-  for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/32+.5,position.getZ(i)/64+.5);
+  for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/w+.5,position.getZ(i)/h+.5);
   material.map=map;
  }
 }
 shadeLawns();
 // Physical footprint uses the same shapes as visible geometry.
 function heightAt(x,z){return onLand(x,z)||south.walkable(x,z)?.7:null;}
-const directorPoint=[2.2,1.6],directorAvatar=createAvatar(0,{}, {director:true,scale:PEOPLE});directorAvatar.person.position.set(directorPoint[0],.7,directorPoint[1]);directorAvatar.person.rotation.y=.12;scene.add(directorAvatar.person);colliders.push({x:directorPoint[0],z:directorPoint[1],r:.26});
+const directorAvatar=createAvatar(0,{}, {director:true,scale:PEOPLE});directorAvatar.person.position.set(directorPoint[0],.7,directorPoint[1]);directorAvatar.person.rotation.y=.12;scene.add(directorAvatar.person);
 let directorGreetingAt=-20;
 const directorStrands=[];directorAvatar.person.traverse(o=>{if(o.isMesh&&o.name==='detail_short_silver_groom')directorStrands.push(o);});
 function allowed(x,z,y){const h=heightAt(x,z);return h!==null&&Math.abs(h-y)<.14&&!colliders.some(c=>c.halfX?Math.abs(x-c.x)<c.halfX+.24&&Math.abs(z-c.z)<c.halfZ+.24:Math.hypot(x-c.x,z-c.z)<c.r+.24);}
-function move(dx,dz,dt){const n=Math.hypot(dx,dz);if(n<.01)return false;dx/=n;dz/=n;const parts=Math.max(1,Math.ceil(dt*1.6/.04));let moved=false;
+// People have bodies: the player can walk up to a resident, host or the director but not through them
+// (stepping away is always allowed, so nobody gets stuck).
+const BODY_GAP=.56*PEOPLE/.72;let bodies=[];
+function gatherBodies(){bodies=crowd.samples().map(a=>[a.x,a.z]);for(const h of play?.markers().hosts||[])bodies.push(h);bodies.push(directorPoint);}
+function bumps(nx,nz){for(const [x,z] of bodies){const d=Math.hypot(nx-x,nz-z);if(d<BODY_GAP&&d<Math.hypot(person.position.x-x,person.position.z-z))return true;}return false;}
+function move(dx,dz,dt,face=true){const n=Math.hypot(dx,dz);if(n<.01)return false;dx/=n;dz/=n;gatherBodies();const parts=Math.max(1,Math.ceil(dt*1.6/.04));let moved=false;
  for(let i=0;i<parts;i++){const nx=person.position.x+dx*1.6*dt/parts,nz=person.position.z+dz*1.6*dt/parts;
- if(allowed(nx,person.position.z,person.position.y)){person.position.x=nx;person.position.y=heightAt(nx,person.position.z);moved=true;}
- if(allowed(person.position.x,nz,person.position.y)){person.position.z=nz;person.position.y=heightAt(person.position.x,nz);moved=true;}}
- if(moved){const angle=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(angle-person.rotation.y),Math.cos(angle-person.rotation.y));person.rotation.y+=delta*Math.min(1,dt*12);}return moved;
+ if(allowed(nx,person.position.z,person.position.y)&&!bumps(nx,person.position.z)){person.position.x=nx;person.position.y=heightAt(nx,person.position.z);moved=true;}
+ if(allowed(person.position.x,nz,person.position.y)&&!bumps(person.position.x,nz)){person.position.z=nz;person.position.y=heightAt(person.position.x,nz);moved=true;}}
+ if(moved&&face){const angle=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(angle-person.rotation.y),Math.cos(angle-person.rotation.y));person.rotation.y+=delta*Math.min(1,dt*12);}return moved;
 }
 let tower,hospital,hospitalHeight=0,wishSky,night=false,view='campus',followedResident=null,lanternPulse=0;const lantern=new THREE.PointLight('#ffc577',0,7,2);lantern.position.set(towerX,6.2,towerZ);scene.add(lantern);
 
@@ -180,8 +197,11 @@ try{
  tower=gltf.scene;tower.name='hope-lighthouse';
  // KHR transmission makes three.js re-render the whole opaque scene into a second target; use plain alpha glass instead.
  tower.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material])if(m.transmission>0){m.transmission=0;m.transparent=true;m.opacity=Math.min(m.opacity,.38);m.depthWrite=false;m.needsUpdate=true;}});tower.scale.setScalar(1.1);tower.position.set(towerX,topY,towerZ);scene.add(tower);
- const bounds=new THREE.Box3().setFromObject(campus.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=7.0/Math.max(size.x,size.z);
+ const bounds=new THREE.Box3().setFromObject(campus.scene),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=hospitalWidth/Math.max(size.x,size.z);
  hospital=new THREE.Group();hospital.name='ntu-cancer-center';campus.scene.position.set(-center.x,-bounds.min.y,-center.z);hospital.add(campus.scene);hospital.scale.setScalar(scale);hospital.position.set(hospitalPoint[0],.7,hospitalPoint[1]);hospitalHeight=size.y*scale;scene.add(hospital);
+ const {signMaterial,overview}=gardens.addIdentity(hospitalHeight);
+ hospitalNightMaterials.push({material:signMaterial,strength:1.15});
+ islandLabels.push(overview);
  // Reuse a few night materials so window lighting survives static mesh batching.
  const nightVariants=new Map();
  campus.scene.traverse(o=>{
@@ -199,7 +219,7 @@ try{
   if(!nightVariants.has(key)){const copy=mat.clone();copy.emissive.set(color);copy.emissiveIntensity=0;nightVariants.set(key,copy);hospitalNightMaterials.push({material:copy,strength});}
   o.material=nightVariants.get(key);
  });
- for(const [dx,dz,power] of [[-2.1,2.3,7],[1,2.1,6]]){const light=new THREE.PointLight('#ffd6a0',0,5,2);light.position.set(hospitalPoint[0]+dx,1.5,hospitalPoint[1]+dz);light.userData.nightIntensity=power;scene.add(light);hospitalLights.push(light);}
+ for(const [dx,dz,power] of [[-3.15,3.45,9],[1.5,3.15,8]]){const light=new THREE.PointLight('#ffd6a0',0,5,2);light.position.set(hospitalPoint[0]+dx,1.5,hospitalPoint[1]+dz);light.userData.nightIntensity=power;scene.add(light);hospitalLights.push(light);}
  for(const root of [tower,hospital])root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  // The plaza is at ground level; it is not a bridge or a separate scene.
  // The detailed hospital asset includes its own paved arrival plaza.
@@ -217,8 +237,16 @@ for(const root of [island,tower,hospital])root.traverse(o=>{
 });
 for(const {material:mat,cast,receive,geometries} of batches.values()){const merged=mergeGeometries(geometries);if(!merged)throw new Error('Static mesh merge failed');const batch=mesh(merged,mat);batch.castShadow=cast;batch.receiveShadow=receive;geometries.forEach(g=>g.dispose());}
 originals.forEach(o=>o.removeFromParent());
-const keys=new Set(),keyName=e=>e.key.length===1?e.key.toLowerCase():e.key;window.addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('#wish-dialog').open||educationDialog.open)return;if(document.querySelector('#island-map').open){if(keyName(e)==='m'){e.preventDefault();play?.handleKey('m');}return;}const key=keyName(e);if(['e','f','m','t'].includes(key)&&play?.handleKey(key)){e.preventDefault();keys.clear();return;}if(key==='e'&&stationIndexNearPlayer()>=0){e.preventDefault();openEducation(stationIndexNearPlayer());return;}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','Shift'].includes(key)){if(key!=='Shift')e.preventDefault();keys.add(key);}});window.addEventListener('keyup',e=>keys.delete(keyName(e)));window.addEventListener('blur',()=>keys.clear());
+const keys=new Set(),keyName=e=>e.key.length===1?e.key.toLowerCase():e.key;window.addEventListener('keydown',e=>{if(document.querySelector('#passport')?.open||e.target.closest?.('input,textarea,select,[contenteditable]')||document.querySelector('#wish-dialog').open||educationDialog.open)return;if(document.querySelector('#island-map').open){if(keyName(e)==='m'){e.preventDefault();play?.handleKey('m');}return;}const key=keyName(e);if(key==='v'&&soloExplorer){e.preventDefault();toggleFirstPerson();return;}if(['e','f','m','t'].includes(key)&&play?.handleKey(key)){e.preventDefault();keys.clear();return;}if(key==='e'&&stationIndexNearPlayer()>=0){e.preventDefault();openEducation(stationIndexNearPlayer());return;}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','Shift'].includes(key)){if(key!=='Shift')e.preventDefault();keys.add(key);}});window.addEventListener('keyup',e=>keys.delete(keyName(e)));window.addEventListener('blur',()=>keys.clear());
 for(const b of document.querySelectorAll('[data-key]')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(b.dataset.key));}
+// V (or the HUD button) switches the walking camera between following behind and the character's own eyes.
+function toggleFirstPerson(){
+ firstPerson=!firstPerson;moveBasis=null;
+ const button=document.querySelector('#pov-toggle');if(button){button.querySelector('span').textContent=firstPerson?'第三人稱':'第一人稱';button.setAttribute('aria-pressed',String(firstPerson));}
+ if(firstPerson){cancelCameraTween();if(view!=='person')setView('person',{instant:true});}
+ else{const back=new THREE.Vector3(-Math.sin(person.rotation.y)*3.8,2.1,-Math.cos(person.rotation.y)*3.8);controls.target.copy(person.position).add(new THREE.Vector3(0,EYE,0));camera.position.copy(controls.target).add(back);}
+}
+document.querySelector('#pov-toggle')?.addEventListener('click',toggleFirstPerson);
 function characterCameraOffset(){
  const target=person.position.clone().add(new THREE.Vector3(0,EYE,0)),ray=new THREE.Raycaster(),obstacles=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&o!==sea);
  for(const height of [1.3,2.1,2.9])for(const angle of [.15,-.6,.65,-1.2,1.2,Math.PI]){
@@ -227,16 +255,16 @@ function characterCameraOffset(){
   if(clear){person.rotation.y=angle;return offset;}
  }return new THREE.Vector3(0,3.2,3.4);
 }
-function overviewOffset(){
- const direction=new THREE.Vector3(camera.aspect<.8?.04:.18,.36,1).normalize(),right=new THREE.Vector3(direction.z,0,-direction.x).normalize(),up=new THREE.Vector3().crossVectors(direction,right),target=new THREE.Vector3(-.4,4,0);
- const tanV=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));let distance=0;
+function overviewOffset(fov){
+ const direction=new THREE.Vector3(camera.aspect<.8?.04:.08,1.42,1).normalize(),right=new THREE.Vector3(direction.z,0,-direction.x).normalize(),up=new THREE.Vector3().crossVectors(direction,right),target=new THREE.Vector3(-.4,1,10*MAP_RATIO);
+ const tanV=Math.tan(THREE.MathUtils.degToRad(fov/2));let distance=0;
  for(const p of pieces)for(const [x,z] of p.points)for(const y of [0,6.8]){const v=new THREE.Vector3(x,y,z).sub(target),depth=v.dot(direction);distance=Math.max(distance,depth+Math.abs(v.dot(up))/tanV,depth+Math.abs(v.dot(right))/(tanV*camera.aspect));}
- return direction.multiplyScalar(distance*1.12);
+ return direction.multiplyScalar(distance*1.32);
 }
 // Eased camera transitions (position + target + fov). Cancelled by any user interaction; instant on first view, resize and reduced motion.
-let cameraTween=null,firstViewDone=false;const TWEEN_MS=900,tweenEase=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+let cameraTween=null,firstViewDone=false,firstPerson=false,moveBasis=null,orbitHeld=false,orbitReleased=0;const TWEEN_MS=900,tweenEase=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function cancelCameraTween(){if(!cameraTween)return;controls.maxPolarAngle=cameraTween.maxPolar;if(camera.fov!==cameraTween.toFov){camera.fov=cameraTween.toFov;camera.updateProjectionMatrix();}cameraTween=null;}
-controls.addEventListener('start',cancelCameraTween);for(const type of ['pointerdown','wheel','touchstart'])renderer.domElement.addEventListener(type,cancelCameraTween,{passive:true});
+controls.addEventListener('start',()=>{cancelCameraTween();orbitHeld=true;});controls.addEventListener('end',()=>{orbitHeld=false;orbitReleased=performance.now();});for(const type of ['pointerdown','wheel','touchstart'])renderer.domElement.addEventListener(type,cancelCameraTween,{passive:true});
 function moveCamera(toTarget,toOffset,{fov=camera.fov,maxPolar=controls.maxPolarAngle,instant=false,live=null}={}){
  const instantly=instant||!firstViewDone||reducedMotion.matches||phonePOV;
  cameraTween=null;
@@ -256,7 +284,7 @@ function updateCameraTween(now){
  if(p>=1){controls.maxPolarAngle=t.maxPolar;cameraTween=null;}
  return true;
 }
-function setView(name,{instant=false}={}){const fov=['campus','island'].includes(name)?58:38,maxPolar=name==='sky'?1.94:Math.PI*.47;followedResident=null;document.querySelector('#stop-follow').hidden=true;view=name;islandLabels.forEach(label=>label.visible=name==='island');document.querySelector('#zone').value='';document.querySelector('#status').textContent=name==='person'?characterStyles[activeCharacter].name:'十座照護小島，沿著相接的岸邊自由探索。';const target=name==='sky'?new THREE.Vector3(0,45,-70):name==='wish'?new THREE.Vector3(0,10,-10):name==='director'?new THREE.Vector3(directorPoint[0],1.65*PEOPLE,directorPoint[1]):name==='person'?person.position.clone().add(new THREE.Vector3(0,EYE,0)):name==='campus'?new THREE.Vector3(.2,4,-3):name==='tower'?new THREE.Vector3(towerX,4.0,towerZ):name==='hospital'?new THREE.Vector3(hospitalPoint[0],hospitalHeight*.45+.7,hospitalPoint[1]):new THREE.Vector3(-.4,4,0);const offset=name==='sky'?new THREE.Vector3(16,-38,102):name==='wish'?new THREE.Vector3(20,8,70):name==='director'?new THREE.Vector3(-1.0,1.1,2.5):name==='campus'?new THREE.Vector3(camera.aspect<.8?2:8,10,28):name==='person'?characterCameraOffset():name==='tower'?new THREE.Vector3(5,4,11):name==='hospital'?new THREE.Vector3(10,8,13):overviewOffset();
+function setView(name,{instant=false}={}){const fov=['campus','island'].includes(name)?58:38,maxPolar=name==='sky'?1.94:Math.PI*.47;followedResident=null;document.querySelector('#stop-follow').hidden=true;document.querySelector('#sight').value='';view=name;islandLabels.forEach(label=>label.visible=name==='island');document.querySelector('#zone').value='';document.querySelector('#status').textContent=name==='person'?characterStyles[activeCharacter].name:['campus','hospital'].includes(name)?'臺北・臺大癌醫中心｜希望燈塔':'十座照護小島，沿著相接的岸邊自由探索。';const target=name==='sky'?new THREE.Vector3(0,45,-70):name==='wish'?new THREE.Vector3(0,10,-10):name==='director'?new THREE.Vector3(directorPoint[0],1.65*PEOPLE,directorPoint[1]):name==='person'?person.position.clone().add(new THREE.Vector3(0,EYE,0)):name==='campus'?new THREE.Vector3(hospitalPoint[0],3.6,hospitalPoint[1]):name==='tower'?new THREE.Vector3(towerX,4.0,towerZ):name==='hospital'?new THREE.Vector3(hospitalPoint[0],hospitalHeight*.45+.7,hospitalPoint[1]):new THREE.Vector3(-.4,1,10*MAP_RATIO);const offset=name==='sky'?new THREE.Vector3(16,-38,102):name==='wish'?new THREE.Vector3(20,8,70):name==='director'?new THREE.Vector3(-1.0,1.1,2.5):name==='campus'?new THREE.Vector3(2.8,6,15).multiplyScalar(Math.max(1,1.09/camera.aspect)):name==='person'?characterCameraOffset():name==='tower'?new THREE.Vector3(5,4,11):name==='hospital'?new THREE.Vector3(6,4.5,14).multiplyScalar(Math.max(1,1.18/camera.aspect)):overviewOffset(fov);
  moveCamera(target,offset,{fov,maxPolar,instant,live:name==='person'?t=>t.copy(person.position).add(new THREE.Vector3(0,EYE,0)):null});document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));}
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 const zoneSelect=document.querySelector('#zone'),characterSelect=document.querySelector('#character');
@@ -274,7 +302,18 @@ async function openEducation(index=stationIndexNearPlayer()){if(index<0)index=Nu
 
 educationStationSelect.onchange=renderEducationList;document.querySelector('#quiz-start').textContent=challengeComplete?'重新練習三題':'三題練習';document.querySelector('#quiz-start').onclick=()=>renderChallenge(0);document.querySelector('#education-open').onclick=()=>openEducation(0);document.querySelector('#station-open').onclick=()=>openEducation(Number(zoneSelect.value||Math.max(0,stationIndexNearPlayer())));document.querySelector('#station-enter').onclick=()=>openEducation(stationIndexNearPlayer());document.querySelector('#education-close').onclick=()=>educationDialog.close();
 function updateEducationButton(){const index=stationIndexNearPlayer(),button=document.querySelector('#station-enter');button.hidden=index<0;if(index>=0){button.textContent='閱讀本站';button.title='自由瀏覽'+themes[index].name+'衛教內容';document.querySelector('#station-enter').onclick=()=>openEducation(index);document.querySelector('#station-open').textContent=themes[index].name+'清單';}else document.querySelector('#station-open').textContent=zoneSelect.value===''?'全部衛教':'本站衛教';}
-zoneSelect.onchange=()=>{followedResident=null;document.querySelector('#stop-follow').hidden=true;if(zoneSelect.value===''){setView('island');updateEducationButton();return;}const index=Number(zoneSelect.value),anchor=landscape.anchors[index];view='zone';islandLabels.forEach(label=>label.visible=false);moveCamera(new THREE.Vector3(anchor.point[0],.7+anchor.scale*1.2,anchor.point[1]),new THREE.Vector3(3.5,4.4,6).multiplyScalar(Math.max(1,anchor.scale/1.1)));document.querySelector('#status').textContent=themes[index].name+'｜點擊建築或開啟衛教清單';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed','false'));updateEducationButton();};
+const sightSelect=document.querySelector('#sight');
+sights.forEach(({name},i)=>sightSelect.add(new Option(name,String(i))));
+sightSelect.onchange=()=>{
+ if(!sightSelect.value)return setView('island');
+ const {name,point:[x,z],height}=sights[Number(sightSelect.value)];
+ followedResident=null;document.querySelector('#stop-follow').hidden=true;
+ zoneSelect.value='';view='sight';islandLabels.forEach(label=>label.visible=false);
+ moveCamera(new THREE.Vector3(x,.7+height*.45,z),new THREE.Vector3(.38,.55,1).multiplyScalar(Math.max(5,height*1.82)),{fov:38});
+ document.querySelector('#status').textContent=name;
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed','false'));
+};
+zoneSelect.onchange=()=>{sightSelect.value='';followedResident=null;document.querySelector('#stop-follow').hidden=true;if(zoneSelect.value===''){setView('island');updateEducationButton();return;}const index=Number(zoneSelect.value),anchor=landscape.anchors[index];view='zone';islandLabels.forEach(label=>label.visible=false);moveCamera(new THREE.Vector3(anchor.point[0],.7+anchor.scale*1.2,anchor.point[1]),new THREE.Vector3(3.5,4.4,6).multiplyScalar(Math.max(1,anchor.scale/1.1)));document.querySelector('#status').textContent=themes[index].name+'｜點擊建築或開啟衛教清單';document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed','false'));updateEducationButton();};
 characterSelect.onchange=()=>changeCharacter(Number(characterSelect.value));
 educationDialog.addEventListener('close',updateEducationButton);
 // Arrival checkpoints: every station has a glowing ground ring and a light column; walking into the ring opens that station.
@@ -295,10 +334,18 @@ const playerStart=(()=>{for(let radius=0;radius<=8;radius+=.5)for(let k=0;k<(rad
 person.position.set(playerStart[0],.7,playerStart[1]);
 // Explored stations are remembered on this device; the tenth one completes the island.
 const visitedStations=new Set((()=>{try{return JSON.parse(localStorage.getItem('hopeVisitedStations'))||[];}catch{return [];}})().filter(i=>Number.isInteger(i)&&i>=0&&i<checkpointMarkers.length));
-const arrivalBanner=document.querySelector('#arrival-banner'),dialogBusy=()=>educationDialog.open||document.querySelector('#wish-dialog').open;
+const passport=phonePOV?null:createPassport({host:soloExplorer?document.querySelector('#play-hud'):null,stations:stationPoints?.stations||themes,sights,visited:visitedStations,onOpen:()=>keys.clear()});
+let sharedSteps=0;
+function refreshTree(){
+ const local=soloExplorer&&!guestProfiles.length;
+ const count=local?visitedStations.size:sharedSteps;
+ hopeTree.update(count);passport?.progress(count,local);passport?.summary();
+}
+const arrivalBanner=document.querySelector('#arrival-banner'),dialogBusy=()=>passport?.active()||educationDialog.open||document.querySelector('#wish-dialog').open;
 let insideStation=stationIndexInside(),povCheckpoint=-1,arrivalOpen=null;
 function arrive(index){
  const first=!visitedStations.has(index),total=checkpointMarkers.length;visitedStations.add(index);try{localStorage.setItem('hopeVisitedStations',JSON.stringify([...visitedStations]));}catch{}
+ refreshTree();
  const finished=first&&visitedStations.size===total;if(index===waypoint)waypoint=-1;play?.check();
  showBanner(arrivalBanner,finished?'十站全數探索完成・按 E 閱讀衛教':`抵達站點・已探索 ${visitedStations.size}／${total}・按 E 閱讀衛教`,themes[index].name);playSound(finished?'complete':'arrive');
  document.querySelector('#status').textContent=`抵達 ${themes[index].name}｜已探索 ${visitedStations.size}／${total} 站`;
@@ -317,6 +364,7 @@ function updateHud(time){
  g.clearRect(0,0,size,size);g.save();g.beginPath();g.arc(c,c,c-3,0,Math.PI*2);g.clip();g.fillStyle='#a9d5d8';g.fillRect(0,0,size,size);
  g.translate(c,c);g.rotate(-heading);g.scale(scale,scale);g.translate(-p.x,-p.z);
  g.fillStyle='#e3ebcd';g.strokeStyle='#8fac95';g.lineWidth=.14;for(const outline of islandOutlines){g.beginPath();outline.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fill();g.stroke();}
+ for(const {point:[x,z]} of cats)if(Math.hypot(x-p.x,z-p.z)<6){g.font='2.3px system-ui';g.fillText('🐾',x-1,z+.7);}
  const marks=play?.markers()||{ribbons:[],vehicles:[]};for(const r of marks.ribbons){g.beginPath();g.arc(r[0],r[1],.42,0,Math.PI*2);g.fillStyle='#ff6f9c';g.fill();}
  for(const h of marks.hosts||[]){g.beginPath();g.arc(h[0],h[1],.38,0,Math.PI*2);g.fillStyle='#fffdf5';g.fill();g.strokeStyle='#d6557f';g.lineWidth=.14;g.stroke();}
  for(const v of marks.vehicles){if(v.riding)continue;g.fillStyle=v.color;g.strokeStyle='#2f4f46';g.lineWidth=.12;g.fillRect(v.p[0]-.45,v.p[1]-.45,.9,.9);g.strokeRect(v.p[0]-.45,v.p[1]-.45,.9,.9);}
@@ -385,9 +433,9 @@ getStation:()=>soloExplorer?insideStation:-1,openStation:i=>openEducation(i),
   let seed=[...style+JSON.stringify(look)].reduce((h,ch)=>(h*31+ch.charCodeAt(0))%2147483647,7)||1;
   return createAvatar(style,{...randomAccessories(()=>(seed=seed*16807%2147483647)/2147483647),...look},{scale:PEOPLE});
  },peopleScale:PEOPLE,
- landmarks:{director:{point:directorPoint,avatar:directorAvatar},start:{point:playerStart,min:1.6,max:3.2},tower:{point:[towerX,towerZ],min:2.2,max:3.8},hospital:{point:hospitalPoint,min:hospitalRadius+.4,max:hospitalRadius+2.4},south:south.landmark},places:south.places,
+ landmarks:{director:{point:directorPoint,avatar:directorAvatar},start:{point:playerStart,min:1.6,max:3.2},tower:{point:[towerX,towerZ],min:2.2,max:3.8},hospital:{point:hospitalPoint,min:hospitalRadius+.4,max:hospitalRadius+2.4},south:south.landmark},places:[...campusPlaces,{name:'希望樹',point:treePoint},...sights,...south.places],
  onReward:()=>{lanternPulse=Math.max(lanternPulse,1.6);}});
-if(soloExplorer)startAmbience();
+if(soloExplorer){passport.visit(person.position);startAmbience();}
 const liveBoard=document.querySelector('#live-board'),seenProgress=new Map(),STAGES=stationPoints?.checkpoints.length||3;let feedPrimed=false;
 function announceProgress(profiles){
  for(const p of profiles){
@@ -411,7 +459,7 @@ function applyResidents(){
  crowd.setGuests([...filmResidents,...guests]);updateResidentFollowOptions();
 }
 let residentFeed=null;
-applyResidents();if(!phonePOV)residentFeed=connectResidentFeed(profiles=>{guestProfiles=profiles;applyResidents();announceProgress(profiles);});
+applyResidents();if(!phonePOV)residentFeed=connectResidentFeed((profiles,count)=>{const changed=sharedSteps!==count||!!guestProfiles.length!==!!profiles.length;guestProfiles=profiles;sharedSteps=count;if(changed||!feedPrimed)refreshTree();applyResidents();announceProgress(profiles);});
 const towerGlow=createTowerGlow({scene,base:[towerX,towerZ],topY:6.2,lite:phonePOV});let towerPrimed=false;
 // The first count after loading is the baseline; later level-ups (outside replays) are celebrated.
 function towerFulfilled(count,{replay}){const r=towerGlow.set(count,{instant:!towerPrimed});if(towerPrimed&&r.raised&&!replay){showBanner(arrivalBanner,'希望之塔更亮了',`第 ${r.level} 級・已實現 ${count} 個願望`);playSound('complete');lanternPulse=Math.max(lanternPulse,2);}towerPrimed=true;}
@@ -422,12 +470,15 @@ document.getElementById('replay-stop')?.addEventListener('click',()=>wishSky.sto
 document.querySelector('#wish-open').addEventListener('click',()=>keys.clear());
 let post=null;if(!phonePOV){try{post=createPostFX({renderer,scene,camera,width:document.documentElement.clientWidth,height:document.documentElement.clientHeight});}catch(error){console.warn('postprocessing unavailable',error);post=null;}}
 if(post)renderer.info.autoReset=false;refreshEnvMaterials();
-function resize(){const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);post?.setSize(width,height);if(['island','campus'].includes(view)&&tower)setView(view,{instant:true});}addEventListener('resize',resize);resize();setView('campus');firstViewDone=true;
+function resize(){const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);post?.setSize(width,height);if(['island','campus'].includes(view)&&tower)setView(view,{instant:true});}addEventListener('resize',resize);resize();
+const initialView=new URLSearchParams(location.search).get('view');
+setView(initialView==='island'?'island':'campus');
+firstViewDone=true;
 if(phonePOV){
  person.visible=false;islandLabels.forEach(label=>label.visible=false);camera.fov=65;camera.near=.08;camera.updateProjectionMatrix();
  addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==parent)return;
-  if(event.data?.type==='hope-pov-residents'&&Array.isArray(event.data.profiles)){guestProfiles=event.data.profiles;applyResidents();return;}
+  if(event.data?.type==='hope-pov-residents'&&Array.isArray(event.data.profiles)){guestProfiles=event.data.profiles;hopeTree.update(event.data.treeSteps??0);applyResidents();return;}
   if(event.data?.type==='hope-pov-action'&&event.data.action==='t'){play.handleKey('t');return;}
   if(event.data?.type!=='hope-pov-state')return;
   const p=event.data.position;if(!p||![p.x,p.z,p.heading].every(Number.isFinite))return;
@@ -469,27 +520,40 @@ const shadowCenter=new THREE.Vector3(),shadowCam=new THREE.Vector3();let shadowH
 // Shadow frustum follows what the camera looks at: close cameras get a tight, sharp map, overviews fit the whole archipelago.
 function updateShadowRig(){
  const far=['sky','wish'].includes(view),distance=camera.position.distanceTo(controls.target);
- const half=far?42:Math.min(42,Math.max(14,Math.ceil(distance*.8/4)*4));
- if(far)shadowCenter.set(0,.7,0);else{shadowCenter.set(controls.target.x,.7,controls.target.z);shadowCam.set(camera.position.x,.7,camera.position.z);shadowCenter.lerp(shadowCam,half<42?.18:0);if(half>=42)shadowCenter.multiplyScalar(.5);shadowCenter.y=.7;}
+ const half=far?64:Math.min(64,Math.max(14,Math.ceil(distance*.8/4)*4));
+ if(far)shadowCenter.set(0,.7,0);else{shadowCenter.set(controls.target.x,.7,controls.target.z);shadowCam.set(camera.position.x,.7,camera.position.z);shadowCenter.lerp(shadowCam,half<64?.18:0);if(half>=64)shadowCenter.multiplyScalar(.5);shadowCenter.y=.7;}
  const texel=half*2/sun.shadow.mapSize.x;shadowCenter.x=Math.round(shadowCenter.x/texel)*texel;shadowCenter.z=Math.round(shadowCenter.z/texel)*texel;
  sun.target.position.copy(shadowCenter);sun.position.copy(shadowCenter).add(sunOffset);sun.target.updateMatrixWorld();
  if(half!==shadowHalf){shadowHalf=half;Object.assign(sun.shadow.camera,{left:-half,right:half,top:half,bottom:-half});sun.shadow.camera.updateProjectionMatrix();}
 }
 function animate(now){requestAnimationFrame(animate);if(document.hidden){last=now;return;}if(phonePOV&&now-last<1000/30)return;const elapsed=(now-last)/1000,dt=Math.max(0,Math.min(elapsed,.1));last=now;frameTime+=elapsed;frames++;if(frameTime>=1){fps=frames/frameTime;adjustRenderBudget();frames=0;frameTime=0;const a=crowd.audit();document.querySelector('#crowd-status').textContent=`${a.count} 位島民・${a.moving} 位移動中`;}
  let x=Number(keys.has('d')||keys.has('ArrowRight'))-Number(keys.has('a')||keys.has('ArrowLeft')),z=Number(keys.has('s')||keys.has('ArrowDown'))-Number(keys.has('w')||keys.has('ArrowUp'));
- if(document.querySelector('#island-map').open)x=z=0;if((x||z)&&soloExplorer&&['campus','island'].includes(view)&&!cameraTween)setView('person');
- const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3(-forward.z,0,forward.x);const previousPosition=person.position.clone();move(right.x*x-forward.x*z,right.z*x-forward.z*z,dt*(keys.has('Shift')?1.75:1)*(play?.speed()??1));
+ if(passport?.active()||document.querySelector('#island-map').open)x=z=0;if((x||z)&&soloExplorer&&['campus','island','sight'].includes(view)&&!cameraTween)setView('person');
+ // Third person: the direction keys keep the camera heading they started with, so holding ↓ walks toward
+ // the camera while the camera swings round behind; let go and press again, and ↑ is the new way ahead.
+ // First person: ←/→ turn, ↑/↓ walk along the gaze.
+ const pov=firstPerson&&view==='person',previousPosition=person.position.clone(),pace=dt*(keys.has('Shift')?1.75:1)*(play?.speed()??1);
+ if(pov){person.rotation.y-=x*dt*2.2;const ahead=Math.sin(person.rotation.y),side=Math.cos(person.rotation.y);move(-ahead*z,-side*z,pace,false);}
+ else{if(!x&&!z)moveBasis=null;else if(!moveBasis){moveBasis=new THREE.Vector3();camera.getWorldDirection(moveBasis);moveBasis.y=0;moveBasis.normalize();}
+  const forward=moveBasis||new THREE.Vector3(0,0,-1),right=new THREE.Vector3(-forward.z,0,forward.x);move(right.x*x-forward.x*z,right.z*x-forward.z*z,pace);}
  const stepped=person.position.distanceTo(previousPosition);if(play&&!play.riding&&stepped>0){stepDistance+=stepped;if(stepDistance>(keys.has('Shift')?.8:.62)){stepDistance=0;footstep();}}
- avatar.update(dt,play?.riding?0:person.position.distanceTo(previousPosition)/Math.max(dt,.001),document.querySelector('#wish-dialog').open?'wish':avatarActivity);if(play?.riding)avatar.model.position.y+=play.lift;
+ avatar.update(dt,person.position.distanceTo(previousPosition)/Math.max(dt,.001),play?.riding?'ride-'+play.rideType:document.querySelector('#wish-dialog').open?'wish':avatarActivity);if(play?.riding)avatar.model.position.y+=play.lift;
  const tweening=updateCameraTween(now);
- if(view==='person'&&!tweening){const next=person.position.clone().add(new THREE.Vector3(0,EYE,0)),delta=next.clone().sub(controls.target);controls.target.copy(next);camera.position.add(delta);}
+ if(view==='person'&&!tweening){const next=person.position.clone().add(new THREE.Vector3(0,EYE,0)),delta=next.clone().sub(controls.target);controls.target.copy(next);camera.position.add(delta);
+  // While walking, the camera drifts round behind the character so the road ahead stays in view (not while the player is dragging it).
+  const walked=person.position.distanceTo(previousPosition)>.0005;
+  if(!pov&&walked&&!orbitHeld&&now-orbitReleased>1200){const off=camera.position.clone().sub(controls.target),reach=Math.hypot(off.x,off.z),from=Math.atan2(off.x,off.z),want=person.rotation.y+Math.PI,turn=Math.atan2(Math.sin(want-from),Math.cos(want-from)),angle=from+turn*(1-Math.exp(-dt*2.4));off.x=Math.sin(angle)*reach;off.z=Math.cos(angle)*reach;camera.position.copy(controls.target).add(off);}
+  if(pov){const eye=person.position.clone();eye.y+=(1.02+(play?.riding?play.lift:0))*PEOPLE;const look=new THREE.Vector3(Math.sin(person.rotation.y),0,Math.cos(person.rotation.y));camera.position.copy(eye).addScaledVector(look,.12);controls.target.copy(eye).addScaledVector(look,3).add(new THREE.Vector3(0,-.42,0));}}
+ avatar.model.visible=!pov;
  if(view==='resident'&&followedResident!==null&&!tweening){const resident=crowd.samples().find(a=>a.id===followedResident);if(resident){const next=new THREE.Vector3(resident.x,1.45,resident.z),delta=next.clone().sub(controls.target);controls.target.copy(next);camera.position.add(delta);}}
  {const near=camera.position.distanceTo(directorAvatar.person.position)<18;for(const o of directorStrands)o.visible=near;}
- worldTime+=dt;if(worldTime-directorGreetingAt>14){directorAvatar.wave();directorGreetingAt=worldTime;}directorAvatar.update(dt);crowd.update(dt,worldTime);updateEducationButton();updateCheckpoints(worldTime);updateHud(worldTime);play?.update(dt,worldTime);environment.update(dt,worldTime);gardens.update(dt,worldTime,lanternPulse);south.update(worldTime);wishSky.update(dt);lanternPulse=Math.max(0,lanternPulse-dt*.8);towerGlow.update(dt,1-dayState.daylight);lantern.intensity=(1-dayState.daylight)*8*towerGlow.boost()+lanternPulse*5;lantern.distance=7+Math.min(towerGlow.level,30)*.25;
- updateDaylight();nightFX.update(dt,worldTime,1-dayState.daylight,camera);if(!phonePOV)controls.update();updatePOV(dt);celestial.update(dayState,camera);
+ worldTime+=dt;if(worldTime-directorGreetingAt>14){directorAvatar.wave();directorGreetingAt=worldTime;}{const dp=directorAvatar.person,near=Math.hypot(person.position.x-directorPoint[0],person.position.z-directorPoint[1])<2.6,want=near?Math.atan2(person.position.x-directorPoint[0],person.position.z-directorPoint[1]):.12;dp.rotation.y+=Math.atan2(Math.sin(want-dp.rotation.y),Math.cos(want-dp.rotation.y))*Math.min(1,dt*5);}directorAvatar.update(dt);crowd.update(dt,worldTime);updateEducationButton();updateCheckpoints(worldTime);if(soloExplorer&&stepped>0)passport.visit(person.position);updateHud(worldTime);play?.update(dt,worldTime);environment.update(dt,worldTime);gardens.update(dt,worldTime,lanternPulse);south.update(worldTime);wishSky.update(dt);lanternPulse=Math.max(0,lanternPulse-dt*.8);towerGlow.update(dt,1-dayState.daylight);lantern.intensity=(1-dayState.daylight)*8*towerGlow.boost()+lanternPulse*5;lantern.distance=7+Math.min(towerGlow.level,30)*.25;
+ updateDaylight();nightFX.update(dt,worldTime,1-dayState.daylight,camera);if(!phonePOV)controls.update();
+ // In first person, dragging the view turns the character's head and body.
+ if(firstPerson&&view==='person'&&!phonePOV){const gaze=controls.target.clone().sub(camera.position);person.rotation.y=Math.atan2(gaze.x,gaze.z);}updatePOV(dt);celestial.update(dayState,camera);
  if(!phonePOV){updateShadowRig();if(++envFrame%90===0)refreshEnvMaterials();}
  if(now-lastShadow>(phonePOV?(keys.size?50:200):renderQuality==='balanced'?100:0)){renderer.shadowMap.needsUpdate=true;lastShadow=now;}
  if(post){renderer.info.reset();post.render(dt);}else renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
-window.hopeStudy={wishReplay:options=>wishSky.replay(options),stopWishReplay:()=>wishSky.stopReplay(),staticTriangles,sun,player:()=>person,play:()=>play.audit(),post:()=>post,scene,renderer,camera,controls,audit:()=>({ready:!!tower&&!!hospital,singleScene:true,towerGlow:towerGlow.audit(),south:south.audit(),director:{title:'院長',position:[...directorPoint],model:directorAvatar.audit()},worldScale:WORLD_SCALE,areaMultiplier:WORLD_SCALE**2,hospital:{present:!!hospital,position:hospitalPoint,height:hospitalHeight,nightLighting:night,illuminatedWindows:night?illuminatedHospitalWindows:0},crowd:crowd.audit(),education:{stations:educationStations.length,units:educationStations.reduce((n,s)=>n+s.items.length,0),completedReadings:[...educationDone].filter(id=>id.includes(':read:')).length,completedChallenges:[...educationDone].filter(id=>id.endsWith(':quiz')).length,visibleResidentEvents:residentEvents.length},environment:{...environment.audit(),nightFX:nightFX.audit(),carnationBeds:environment.audit().carnationBeds+gardens.audit().carnationBeds,gardens:gardens.audit()},avatar:avatar.audit(),wishes:wishSky.audit(),islands:pieces.length,bridges:0,shoreJoins:joins.length,person:person.position.toArray(),heading:person.rotation.y,view,night,phonePOV,povProfile,residentFeed:residentFeed?.audit()||{transport:'parent'},dayCycle:{periodMs:DAY_CYCLE_MS,...dayState,...celestial.audit()},camera:{fov:camera.fov,position:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchZoom:controls.touches.TWO===THREE.TOUCH.DOLLY_PAN},fps:Math.round(fps),renderQuality,pixelRatio:renderer.getPixelRatio(),shadowSize:sun.shadow.mapSize.x,shadowHalfExtent:shadowHalf,postfx:post?post.audit():{composer:false},drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,colliders:colliders.length,checkpoints:{count:checkpointMarkers.length,inside:insideStation,visited:[...visitedStations],povTarget:povCheckpoint,start:playerStart,radii:checkpointMarkers.map(m=>m.r)},departmentLighting:landscape.audit(),landmarks:landscape.anchors,npcModels:landscape.npcModels,character:characterStyles[activeCharacter].id,walkable:allowed(person.position.x,person.position.z,person.position.y)}),move,heightAt,allowed,pieces,joins,onLand,changeCharacter,crowd,wishSky,setNight,setPhase:phase=>{cycleOffset=phase-Date.now()/DAY_CYCLE_MS;updateDaylight();},getAvatar:()=>avatar,degradeRenderQuality,setView:name=>setView(name,{instant:true}),setViewAnimated:setView,makeCharacter:index=>createAvatar(index).person};
+window.hopeStudy={wishReplay:options=>wishSky.replay(options),stopWishReplay:()=>wishSky.stopReplay(),staticTriangles,sun,player:()=>person,play:()=>play.audit(),post:()=>post,scene,renderer,camera,controls,audit:()=>({ready:!!tower&&!!hospital,singleScene:true,towerGlow:towerGlow.audit(),south:south.audit(),director:{title:'院長',position:[...directorPoint],model:directorAvatar.audit()},treeLevel:hopeTree.level(),sights,campusPlaces,spawn,worldScale:WORLD_SCALE,areaMultiplier:WORLD_SCALE**2,hospital:{present:!!hospital,position:hospitalPoint,height:hospitalHeight,nightLighting:night,illuminatedWindows:night?illuminatedHospitalWindows:0},crowd:crowd.audit(),education:{stations:educationStations.length,units:educationStations.reduce((n,s)=>n+s.items.length,0),completedReadings:[...educationDone].filter(id=>id.includes(':read:')).length,completedChallenges:[...educationDone].filter(id=>id.endsWith(':quiz')).length,visibleResidentEvents:residentEvents.length},environment:{...environment.audit(),nightFX:nightFX.audit(),carnationBeds:environment.audit().carnationBeds+gardens.audit().carnationBeds,gardens:gardens.audit()},avatar:avatar.audit(),wishes:wishSky.audit(),islands:pieces.length,bridges:0,shoreJoins:joins.length,person:person.position.toArray(),heading:person.rotation.y,view,night,phonePOV,povProfile,residentFeed:residentFeed?.audit()||{transport:'parent'},dayCycle:{periodMs:DAY_CYCLE_MS,...dayState,...celestial.audit()},camera:{fov:camera.fov,position:camera.position.toArray(),target:controls.target.toArray(),distance:camera.position.distanceTo(controls.target),touchZoom:controls.touches.TWO===THREE.TOUCH.DOLLY_PAN},fps:Math.round(fps),renderQuality,pixelRatio:renderer.getPixelRatio(),shadowSize:sun.shadow.mapSize.x,shadowHalfExtent:shadowHalf,postfx:post?post.audit():{composer:false},drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,colliders:colliders.length,checkpoints:{count:checkpointMarkers.length,inside:insideStation,visited:[...visitedStations],povTarget:povCheckpoint,start:playerStart,radii:checkpointMarkers.map(m=>m.r)},departmentLighting:landscape.audit(),landmarks:landscape.anchors,npcModels:landscape.npcModels,character:characterStyles[activeCharacter].id,walkable:allowed(person.position.x,person.position.z,person.position.y)}),move,heightAt,allowed,pieces,joins,onLand,changeCharacter,crowd,wishSky,setNight,setPhase:phase=>{cycleOffset=phase-Date.now()/DAY_CYCLE_MS;updateDaylight();},getAvatar:()=>avatar,degradeRenderQuality,setView:name=>setView(name,{instant:true}),setViewAnimated:setView,makeCharacter:index=>createAvatar(index).person};

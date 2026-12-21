@@ -1,13 +1,53 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {routes,routeClearance,mapPoint} from '../webgl-prototype/taiwan-layout.js';
+import {cats,treePoint,bloomState,collect} from '../webgl-prototype/hope-exploration.js';
+import {pieces,routes,routeClearance,mapPoint} from '../webgl-prototype/taiwan-layout.js';
 import {createControlPump} from '../webgl-prototype/hope-control-pump.js';
 import {phaseOffset,sampleDayCycle,DAY_CYCLE_MS} from '../webgl-prototype/hope-day-cycle.js';
 import {movePredicted} from '../webgl-prototype/hope-movement-prediction.js';
 import {IslandWorld} from '../server/world.mjs';
-import map from '../webgl-prototype/server-assets/walkable-v22.json' with {type:'json'};
+import map from '../webgl-prototype/server-assets/walkable-v23.json' with {type:'json'};
 import {createApp} from '../server/app.mjs';
 import {createWishStore} from '../webgl-prototype/hope-wish-store.js';
+
+import points from '../webgl-prototype/station-points.json' with {type:'json'};
+import controller from '../webgl-prototype/controller-map.json' with {type:'json'};
+
+test('Taipei campus surrounds the hospital and keeps its entrance accessible',()=>{
+ const world=new IslandWorld(map);
+ const [hx,hz]=controller.campus.find(p=>p.name==='臺大癌醫中心').point;
+ const tower=controller.campus.find(p=>p.name==='希望燈塔').point;
+ const taipei=controller.sights.find(p=>p.name==='臺北 101').point;
+ assert(hz<-30&&world.distance([hx,hz],taipei)<10);
+ assert(world.distance([hx,hz],tower)<10);
+ assert(!world.allowed(hx,hz)&&!world.allowed(...tower));
+ assert(world.allowed(hx,hz+3.75)&&world.allowed(...map.spawn));
+ assert(world.distance([hx,hz],map.director)<6&&world.distance([hx,hz],map.spawn)<10);
+});
+
+test('expanded Taiwan has connected stations, sights and 20 spaced arrivals',()=>{
+ const world=new IslandWorld(map),arrivals=[];
+ assert.deepEqual(controller.islands,pieces.map(p=>p.points));
+ assert.equal(controller.sights.length,5);
+ const cells=Array.from(world.cells,k=>world.point(k));
+ assert(cells.length*map.step**2>1594.75*1.44,'expanded walkable area');
+ const [gx,gz]=controller.sights.find(s=>s.name==='太魯閣牌樓').point;
+ for(let dz=-1.5;dz<=1.5;dz+=map.step/2)assert(world.allowed(gx,gz+dz),'gate passage');
+ for(const {name,x,z,r} of points.stations){
+  assert(cells.some(p=>world.distance(p,[x,z])<r),name);
+ }
+ for(const {name,point} of controller.sights){
+  assert(cells.some(p=>world.distance(p,point)<2),name);
+ }
+ for(let i=0;i<20;i++){
+  const p=world.spawn(arrivals);
+  assert(world.allowed(...p));
+  assert(world.distance(p,map.director)>=2.5);
+  assert(arrivals.every(q=>world.distance(p,q)>=1.8));
+  assert(points.stations.every(({x,z,r})=>world.distance(p,[x,z])>r));
+  arrivals.push(p);
+ }
+});
 
 function generator(seed){
  return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
@@ -113,4 +153,31 @@ test('wish lifecycle is idempotent across save, reload, duplicate and reordered 
   }
   assert.deepEqual(store.wishes.map(w=>[w.id,w.status]),[...model]);
  }
+});
+
+test('each collection is reachable, unique and stays collected on return',()=>{
+ const world=new IslandWorld(map);
+ assert.equal(world.allowed(...treePoint),false);
+ assert.equal(cats.length,5);
+ for(const [items,r] of [[cats,1.65],[controller.sights,3.1]]){
+  const owned=new Set();
+  for(const [i,{point}] of items.entries()){
+   const k=world.spawnCells.find(k=>world.distance(world.point(k),point)<r);
+   assert.notEqual(k,undefined);
+   const [x,z]=world.point(k);
+   assert.deepEqual(collect({x,y:0,z},items,r,owned),[i]);
+   assert.deepEqual(collect({x,z},items,r,owned),[]);
+  }
+  assert.equal(owned.size,5);
+ }
+});
+test('bloom triggers on crossing each ten, never on joins, repeats or decreases',()=>{
+ for(let n=0;n<1500;n++){
+  const {level,celebrate}=bloomState(n,n-1);
+  assert(level>=0&&level<=10);
+  if(n>0)assert.equal(celebrate,n%10===0);
+  for(const previous of [null,n,n+10])assert.equal(bloomState(n,previous).celebrate,false);
+ }
+ assert.equal(bloomState(11,9).celebrate,true);
+ assert.equal(bloomState(10,9).level,10);
 });

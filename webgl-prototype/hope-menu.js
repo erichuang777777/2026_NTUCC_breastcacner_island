@@ -52,7 +52,7 @@ body>header .kicker{display:none}
   $('education-open')?.classList.add('main');$('wish-open')?.classList.add('wish');
   group('島上活動',[$('education-open'),$('wish-open'),$('station-open'),$('station-enter'),$('reset'),$('night'),sound]);
   group('換個視角',[...nav.querySelectorAll('[data-view]'),$('camera-pan')]);
-  group('前往小島',[field('zone')]);
+  group('探索臺灣',[field('sight'),field('zone')]);
   group('我的角色',[field('character'),field('avatar-action'),$('avatar-wave')],{collapsed:true});
   group('願望星空回放',[$('replay-start'),$('replay-record'),$('replay-stop'),field('replay-kind'),field('replay-seconds'),field('replay-source')],{collapsed:true});
   group('展示設定（模擬島民）',[field('population'),field('resident-follow'),$('crowd-status')],{collapsed:true});

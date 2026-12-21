@@ -157,9 +157,26 @@ class ContentTests(unittest.TestCase):
         for i in range(21):
             user=self.request('/api/events/join','POST',{'eventId':event['id'],'name':str(i)})[1];users.append(user);self.token=user['token']
             self.assertEqual(self.request('/api/participant/control')[0],200 if i<20 else 409)
+        queue='/api/participant/control/queue'
+        self.assertEqual(self.request(queue,'POST',{}),(202,{'queue':{'ahead':0,'estimatedSeconds':None}}))
+        second=self.request('/api/events/join','POST',{'eventId':event['id'],'name':'候補'})[1]['token']
+        self.token=second
+        self.assertEqual(self.request(queue,'POST',{})[1]['queue']['ahead'],1)
+        self.token=users[0]['token']
+        self.assertEqual(self.request('/api/participant/control/release','POST',{})[0],200)
+        self.token=second
+        self.assertEqual(self.request('/api/participant/control')[0],409)
+        self.token=users[-1]['token']
+        self.assertIn('position',self.request(queue,'POST',{})[1])
+        self.token=second
+        self.assertEqual(self.request(queue,'POST',{})[1]['queue']['ahead'],0)
+        self.assertEqual(self.request('/api/participant/control/release','POST',{})[0],200)
         # New attendees must not push active controllers out of the visible controller seats.
         for i in range(15):self.request('/api/events/join','POST',{'eventId':event['id'],'name':'新加入'+str(i)})
-        feed=self.request('/api/events/residents')[1]['profiles'];self.assertEqual(len(feed),30);self.assertTrue(all(p['position'] for p in feed[:20]))
+        with self.app.connect() as db:db.execute('UPDATE participants SET progress=1 WHERE event_id=?',(event['id'],))
+        report=self.request('/api/events/residents')[1]
+        self.assertEqual(report['treeSteps'],37)
+        feed=report['profiles'];self.assertEqual(len(feed),30);self.assertTrue(all(p['position'] for p in feed[:20]))
         with self.app.connect() as db:db.execute('UPDATE player_positions SET updated_at=0')
         self.token=users[-1]['token'];self.assertEqual(self.request('/api/participant/control')[0],200)
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {pieces} from './taiwan-layout.js?v=15';
+import {pieces} from './taiwan-layout.js?v=17';
 import {createCloudWishStore} from './hope-wish-cloud.js';
 
 // Wish constellation. Every wish is one point of a single Points cloud (thousands stay one draw call), and every

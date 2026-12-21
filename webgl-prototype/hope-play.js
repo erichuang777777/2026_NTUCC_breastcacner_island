@@ -17,32 +17,32 @@ function ribbonGeometry(){
 const VEHICLES={
  scooter:{name:'滑板車',speed:2.5,lift:.11,color:'#7fd0bd'},
  bike:{name:'腳踏車',speed:2.1,lift:.3,color:'#f0b94a'},
- cart:{name:'電動小車',speed:3.2,lift:.24,color:'#9cb8e8'}
+ cart:{name:'電動小車',speed:3.2,lift:.07,color:'#9cb8e8'}
 };
 function vehicleModel(type){
- const group=new THREE.Group(),mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}),dark=mat('#2b2f33'),pink=mat('#e9799f'),cream=mat('#fff4df');
+ const group=new THREE.Group(),wheels=[],mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.55}),dark=mat('#2b2f33'),pink=mat('#e9799f'),cream=mat('#fff4df');
  const add=(geometry,material,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.rotation.set(rx,0,rz);m.castShadow=true;group.add(m);return m;};
  const bar=(a,b,r,material)=>{const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,from.distanceTo(to),8),material);m.position.copy(from).add(to).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),to.clone().sub(from).normalize());m.castShadow=true;group.add(m);};
  if(type==='scooter'){
   const deck=mat('#3f8577');
   add(new THREE.BoxGeometry(.17,.03,.62),deck,0,.095,0);add(new THREE.BoxGeometry(.15,.006,.46),cream,0,.112,-.03);
-  for(const z of [-.27,.27])add(new THREE.CylinderGeometry(.065,.065,.045,18),dark,0,.065,z,0,Math.PI/2);
+  for(const z of [-.27,.27])wheels.push(add(new THREE.CylinderGeometry(.065,.065,.045,18),dark,0,.065,z,0,Math.PI/2));
   add(new THREE.BoxGeometry(.09,.02,.16),pink,0,.14,-.29,-.25);bar([0,.1,.3],[0,1,.36],.018,dark);bar([-.22,1,.36],[.22,1,.36],.016,dark);
   for(const x of [-.2,.2])add(new THREE.CylinderGeometry(.024,.024,.1,10),pink,x,1.0,.36,0,Math.PI/2);
  }else if(type==='bike'){
   const frame=mat('#f0b94a'),wheel=new THREE.TorusGeometry(.26,.03,8,28).rotateY(Math.PI/2);
-  for(const z of [-.42,.42]){const w=new THREE.Mesh(wheel,dark);w.position.set(0,.29,z);w.castShadow=true;group.add(w);add(new THREE.CylinderGeometry(.03,.03,.08,10),cream,0,.29,z,0,Math.PI/2);}
+  for(const z of [-.42,.42]){const w=new THREE.Mesh(wheel,dark);w.position.set(0,.29,z);w.castShadow=true;group.add(w);wheels.push(w);add(new THREE.CylinderGeometry(.03,.03,.08,10),cream,0,.29,z,0,Math.PI/2);}
   bar([0,.29,-.42],[0,.3,0],.022,frame);bar([0,.3,0],[0,.62,-.12],.022,frame);bar([0,.62,-.12],[0,.66,.32],.022,frame);bar([0,.3,0],[0,.66,.32],.022,frame);bar([0,.29,.42],[0,.98,.3],.02,frame);
-  bar([-.26,.98,.3],[.26,.98,.3],.016,dark);add(new THREE.BoxGeometry(.13,.04,.22),dark,0,.66,-.14);add(new THREE.BoxGeometry(.28,.025,.1),dark,0,.3,0);
+  bar([-.26,.98,.3],[.26,.98,.3],.016,dark);add(new THREE.BoxGeometry(.13,.04,.22),dark,0,.66,-.14);const crank=new THREE.Group();crank.position.set(0,.3,0);group.add(crank);group.userData.crank=crank;for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.02,.15,.03),dark);arm.position.set(side*.1,side*.06,0);const pedal=new THREE.Mesh(new THREE.BoxGeometry(.09,.02,.06),dark);pedal.position.set(side*.14,side*.12,0);crank.add(arm,pedal);}
   add(new THREE.BoxGeometry(.24,.13,.18),pink,0,.86,.47);
  }else{
   const body=mat('#9cb8e8'),seat=mat('#fff4df');
   add(new THREE.BoxGeometry(.82,.16,1.3),body,0,.2,0);add(new THREE.BoxGeometry(.78,.32,.16),body,0,.42,.6);add(new THREE.BoxGeometry(.7,.06,.36),seat,0,.42,.22);
-  for(const [x,z] of [[-.4,-.42],[.4,-.42],[-.4,.42],[.4,.42]])add(new THREE.CylinderGeometry(.13,.13,.1,18),dark,x,.13,z,0,Math.PI/2);
+  for(const [x,z] of [[-.4,-.42],[.4,-.42],[-.4,.42],[.4,.42]])wheels.push(add(new THREE.CylinderGeometry(.13,.13,.1,18),dark,x,.13,z,0,Math.PI/2));
   const roof=group.children.length;for(const [x,z] of [[-.36,-.6],[.36,-.6],[-.36,.52],[.36,.52]])bar([x,.28,z],[x,1.95,z],.018,cream);
   add(new THREE.BoxGeometry(.9,.06,1.36),pink,0,1.97,-.04);group.userData.roof=group.children.slice(roof);bar([0,.5,.5],[0,.72,.38],.02,dark);add(new THREE.TorusGeometry(.11,.02,8,20),dark,0,.74,.37,-1.1);
  }
- return group;
+ group.userData.wheels=wheels;return group;
 }
 
 export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,themes,visited,islandOutlines,getPerson,getAvatar,origin,goal,getWaypoint,setWaypoint,tips,explore,onReward,getStation,openStation,makeHost,landmarks,places=[],peopleScale=1,notify=()=>{}}){
@@ -96,8 +96,8 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
 
  // -- Scooters, bikes and little carts parked around the island; ride one to cross it faster --
  const scooters=phone?[]:parking.map((p,i)=>{const type=types[i%types.length],kind=VEHICLES[type],model=vehicleModel(type),ring=new THREE.Mesh(new THREE.RingGeometry(type==='cart'?.85:.48,type==='cart'?.95:.56,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:kind.color,transparent:true,opacity:.7,depthWrite:false}));ring.position.y=.03;model.add(ring);model.position.set(p[0],ground(...p),p[1]);model.rotation.y=i*2.1;scene.add(model);return {type,kind,model,ring,p};});
- let riding=null,rider=null;
- function mount(s){riding=s;rider=getPerson();s.ring.visible=false;for(const m of s.model.userData.roof||[])m.visible=false;rider.add(s.model);s.model.position.set(0,0,0);s.model.rotation.set(0,0,0);playSound('ride');showBanner(banner,'按 F 下車','騎上'+s.kind.name);}
+ let riding=null,rider=null;const rideFrom=new THREE.Vector3();
+ function mount(s){riding=s;rider=getPerson();rideFrom.copy(rider.position);s.ring.visible=false;for(const m of s.model.userData.roof||[])m.visible=false;rider.add(s.model);s.model.position.set(0,0,0);s.model.rotation.set(0,0,0);playSound('ride');showBanner(banner,'按 F 下車','騎上'+s.kind.name);}
  function dismount(){const s=riding;if(!s)return;const person=rider;riding=null;rider=null;scene.add(s.model);s.model.position.copy(person.position);s.model.position.y=ground(person.position.x,person.position.z);s.model.rotation.set(0,person.rotation.y,0);s.p=[person.position.x,person.position.z];s.ring.visible=true;for(const m of s.model.userData.roof||[])m.visible=true;playSound('ride');}
 
  // -- Residents to chat with: they stop, face the player and share a line from the station articles --
@@ -161,7 +161,7 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
   rewarded=true;save('hopeLightReward',true);renderStats();showBanner(banner,'十站徽章與十二條絲帶全數集滿','希望之光已點亮');playSound('complete');onReward();
  }
  function collect(r){
-  collected.add(r.i);save('hopeRibbons',[...collected]);scene.remove(r.group);ribbons[r.i]=null;playSound('collect');
+  collected.add(r.i);save('hopeRibbons',[...collected]);scene.remove(r.group);ribbons[r.i]=null;playSound('collect');getAvatar?.()?.cheer?.();
   showBanner(banner,collected.size===spots.length?'全部粉紅絲帶收集完成':'收集粉紅絲帶',`${collected.size}／${spots.length}`);check();
  }
  const SVG='http://www.w3.org/2000/svg',svg=mapDialog.querySelector('svg');
@@ -193,11 +193,11 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
  const touch=matchMedia('(pointer:coarse)').matches;
  const STEPS=[
   ['走走看',touch?'按住左下方的方向鍵，帶島民往前走。':'按方向鍵或 W A S D 走路，按住 Shift 可以跑步。'],
-  ['打個招呼',touch?'靠近阿珠姨，點選「和 阿珠姨 聊聊」。':'阿珠姨走過來了！靠近她，按 T 和她聊聊。'],
+  ['打個招呼',touch?'靠近阿珠姨，點選「和 阿珠姨 聊聊」。':'阿珠姨就在附近（頭上有 💬），走到她身邊，按 T 和她聊聊。'],
   ['看看地圖',touch?'點選「島嶼地圖」查看站點與粉紅絲帶，按右上角的 × 關閉。':'按 M 打開島嶼地圖，十個站點和粉紅絲帶都在上面，再按一次 M 關閉。'],
   ['出發闖關',touch?'跟著粉紅箭頭走進光圈，點選閱讀衛教的按鈕。':'跟著地上的粉紅箭頭走到下一站，走進光圈後按 E 閱讀衛教。']
  ];
- let step=phone||!guide||load('hopeTutorialDone',false)?-1:0,tutorialStart=null,visitedAtStep=visited.size,walkAge=0;
+ let step=phone||!guide||load('hopeTutorialDone',false)?-1:0,tutorialStart=null,visitedAtStep=visited.size;
  function showStep(){
   if(step<0){if(guide)guide.hidden=true;return;}
   const [title,text]=STEPS[step];guide.querySelector('.tutorial-step').textContent=`新手教學 ${step+1}／${STEPS.length}・${title}`;guide.querySelector('p').textContent=text;guide.hidden=false;
@@ -205,19 +205,7 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
  function endTutorial(done){step=-1;save('hopeTutorialDone',true);showStep();if(done){playSound('complete');showBanner(banner,'祝你在希望島玩得開心','新手教學完成');}}
  function advance(from){
   if(step!==from)return;step++;if(step>=STEPS.length){endTutorial(true);return;}
-  playSound('collect');if(step===1&&guideHost)walkHost(guideHost);if(step===3)visitedAtStep=visited.size;showStep();
- }
- // Walk a host along the walk grid until they stand about an arm's length from the player.
- function walkHost(h){
-  const me=getPerson().position,from=grid.nearest(...h.p),to=grid.nearest(me.x,me.z);if(from<0||to<0)return;
-  const path=[];for(const k of grid.route(from,to)){const q=grid.point(k);path.push(q);if(gap(q,[me.x,me.z])<1.1)break;}
-  h.walk=path.length?{path,i:0}:null;
- }
- function stepHost(h,dt){
-  const w=h.walk,target=w.path[w.i],d=gap(h.p,target),move=Math.min(d,1.1*dt);
-  if(d>1e-3){h.avatar.person.rotation.y=Math.atan2(target[0]-h.p[0],target[1]-h.p[1]);h.p=[h.p[0]+(target[0]-h.p[0])/d*move,h.p[1]+(target[1]-h.p[1])/d*move];}
-  if(gap(h.p,target)<.02&&++w.i>=w.path.length){h.walk=null;const me=getPerson().position;h.heading=Math.atan2(me.x-h.p[0],me.z-h.p[1]);}
-  h.avatar.person.position.set(h.p[0],ground(...h.p),h.p[1]);h.avatar.update(dt,h.walk?1.1:0,'idle',h.phase);
+  playSound('collect');if(step===3)visitedAtStep=visited.size;showStep();
  }
  guide?.querySelector('.tutorial-skip').addEventListener('click',()=>endTutorial(false));
  showStep();
@@ -232,17 +220,17 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
  function update(dt,time){
   drawTrail(time);const person=getPerson(),p=[person.position.x,person.position.z];
   if(riding&&person!==rider)dismount();
+  if(riding){const moved=Math.hypot(person.position.x-rideFrom.x,person.position.z-rideFrom.z);rideFrom.copy(person.position);const ud=riding.model.userData;for(const w of ud.wheels)w.rotation.x+=moved/(.27*peopleScale);if(ud.crank)ud.crank.rotation.x+=moved/peopleScale*3.2;}
   for(const r of ribbons){if(!r)continue;r.mesh.rotation.y+=dt*1.8;r.mesh.position.y=.62+.08*Math.sin(time*2.2+r.i);if(gap(r.p,p)<.75)collect(r);}
   for(const s of scooters)if(s!==riding)s.ring.material.opacity=.45+.3*Math.sin(time*3);
   for(const h of hosts){
    const busy=talk?.host===h;
-   if(h.own&&h.walk)stepHost(h,dt);
-   else if(h.own){const want=h.turnTo??h.heading,r=h.avatar.person.rotation;r.y+=Math.atan2(Math.sin(want-r.y),Math.cos(want-r.y))*Math.min(1,dt*6);h.avatar.update(dt,0,busy?'talk':'idle',h.phase);}
+   // Hosts turn to face the player once they come close, then settle back.
+   if(h.own){const near=gap(h.p,p)<2.6,want=h.turnTo??(near?Math.atan2(p[0]-h.p[0],p[1]-h.p[1]):h.heading),r=h.avatar.person.rotation;r.y+=Math.atan2(Math.sin(want-r.y),Math.cos(want-r.y))*Math.min(1,dt*6);h.avatar.update(dt,0,busy?'talk':'idle',h.phase);}
    h.marker.visible=!busy&&gap(h.p,p)<14;h.marker.position.set(h.p[0],ground(...h.p)+(h.own?2.05:2.45)*peopleScale+.06*Math.sin(time*2.4+h.phase),h.p[1]);
   }
   if(rewarded){if(aura.parent!==person)person.add(aura);aura.rotation.y+=dt;aura.children[0].material.opacity=.5+.25*Math.sin(time*2.5);}
   if(step===0){tutorialStart??=[...p];if(gap(tutorialStart,p)>1.5)advance(0);}
-  if(step===1&&guideHost&&!guideHost.walk&&(walkAge+=dt)>2){walkAge=0;if(gap(guideHost.p,p)>2.5)walkHost(guideHost);}
   scanAge+=dt;if(scanAge>.2){scanAge=0;
    nearScooter=riding?null:scooters.find(s=>gap(s.p,p)<(s.type==='cart'?1.5:1.1))||null;
    let best=null,distance=1.9;for(const a of crowd.samples()){if(a.controlled)continue;const d=gap([a.x,a.z],p);if(d<distance){best=a;distance=d;}}
@@ -252,7 +240,7 @@ export function createPlay({scene,camera,grid,crowd,heightAt,stations,radii,them
   placeBubble();
  }
  renderStats();
- return {update,handleKey,check,speed:()=>riding?riding.kind.speed:1,get riding(){return !!riding;},get lift(){return riding?riding.kind.lift:0;},
+ return {update,handleKey,check,speed:()=>riding?riding.kind.speed:1,get riding(){return !!riding;},get lift(){return riding?riding.kind.lift:0;},get rideType(){return riding?.type||null;},
   markers:()=>{const me=getPerson().position;return {hosts:hosts.map(h=>h.p),ribbons:ribbons.filter(Boolean).map(r=>r.p),vehicles:scooters.map(s=>({p:s===riding?[me.x,me.z]:s.p,color:s.kind.color,riding:s===riding}))};},
   audit:()=>({trail:trail.count,ribbons:spots.length,collected:collected.size,scooters:scooters.map(s=>s.p),types:scooters.map(s=>s.type),riding:!!riding,nearby:nearby?.name||null,hosts:hosts.map(h=>({name:h.name,role:h.role,p:h.p})),talking:!!talk,rewarded,ribbonSpots:spots,tutorial:step,guide:guideHost?.p})};
 }

@@ -1,7 +1,9 @@
 // Stylized Taiwan silhouette, north at negative Z. Shared curved cuts form ten pieces.
 import {shores,modelPieces,divisionLevels,coastline as sourceCoastline} from './taiwan-coastline.js?v=15';
-export const WORLD_SCALE=2.4;
-export const SHORE_JOIN_RADIUS=2.4;
+export const WORLD_SCALE=4.32;
+// Geographic anchors are authored on the 3.6-scale map. Mesh sizes stay in world units.
+export const MAP_RATIO=WORLD_SCALE/3.6;
+export const SHORE_JOIN_RADIUS=WORLD_SCALE;
 export const coastline=sourceCoastline.map(p=>p.map(n=>n*WORLD_SCALE));
 export function mapPoint(u,v){
  const i=Math.max(0,shores.findIndex((p,j)=>j<shores.length-1&&v>=p[0]&&v<=shores[j+1][0]));
@@ -64,4 +66,8 @@ for(let row=1;row<5;row++)for(const col of [0,1]){const v=levels[row];addJoin(ma
 export function insidePolygon(x,z,points){let yes=false;for(let i=0,j=points.length-1;i<points.length;j=i++){
  const a=points[i],b=points[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])yes=!yes;
 }return yes;}
-export function onLand(x,z){return pieces.some(p=>insidePolygon(x,z,p.points))||joins.some(j=>Math.hypot(x-j.point[0],z-j.point[1])<j.r);}
+const bounds=pieces.map(({points})=>{
+ const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+ return {points,left:Math.min(...xs),right:Math.max(...xs),top:Math.min(...zs),bottom:Math.max(...zs)};
+});
+export function onLand(x,z){return bounds.some(p=>x>=p.left&&x<=p.right&&z>=p.top&&z<=p.bottom&&insidePolygon(x,z,p.points))||joins.some(j=>Math.hypot(x-j.point[0],z-j.point[1])<j.r);}

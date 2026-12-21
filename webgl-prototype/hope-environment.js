@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createSeaLook} from './hope-sea.js?v=4';
-import {createUnderwater} from './hope-underwater.js?v=4';
+import {createSeaLook} from './hope-sea.js?v=6';
+import {createUnderwater} from './hope-underwater.js?v=6';
 import {applySway,windTime} from './hope-wind.js?v=1';
-import {pieces,coastline,mapPoint,bandV,seamAt,insidePolygon,routeClearance} from './taiwan-layout.js?v=15';
+import {MAP_RATIO,pieces,coastline,mapPoint,bandV,seamAt,insidePolygon,routeClearance} from './taiwan-layout.js?v=17';
 
 export function createEnvironment({scene,island,sea,mesh,ball,box,cylinder,material,colliders,phonePOV=false}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waveTime={value:0},clouds=[],birds=[],boats=[],foam=[],whales=[],dolphins=[],turtles=[],balloons=[],flowerBeds=[];
@@ -19,7 +19,7 @@ export function createEnvironment({scene,island,sea,mesh,ball,box,cylinder,mater
  const gullMat=material('gull-white','#fff7e9'),gullTip=material('gull-beak','#c9a66b');
  const wingGeo=new THREE.BufferGeometry();wingGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,.52,.06,-.12,.2,0,.16],3));wingGeo.computeVertexNormals();gullMat.side=THREE.DoubleSide;
  for(let i=0;i<12;i++){const gull=new THREE.Group();const body=ball(gull,gullMat,0,0,0,.065,.07,.18);body.castShadow=false;const wings=[];for(const sign of [-1,1]){const wing=mesh(wingGeo,gullMat,gull);wing.scale.x=sign;wing.castShadow=false;wings.push(wing);}const beak=mesh(new THREE.ConeGeometry(.035,.12,6),gullTip,gull,0,0,.23);beak.rotation.x=Math.PI/2;scene.add(gull);birds.push({gull,wings,phase:i*.75});}
- for(let i=0;i<2;i++){const boat=new THREE.Group();ball(boat,material('boat-hull','#9c6753'),0,0,0,.45,.18,1.05);box(boat,material('boat-deck','#d9c9a5'),0,.10,0,.68,.08,1.5,.05);box(boat,material('boat-trim','#eee7d2'),0,.23,.25,.50,.20,.45,.04);cylinder(boat,material('wood-mast','#ad8b68'),0,.9,-.25,.025,.035,1.6,8);const sail=mesh(new THREE.PlaneGeometry(.7,1.1),material('boat-sail','#e9c9b6'),boat,.32,1.12,-.25);sail.material.side=THREE.DoubleSide;boat.position.set(i?20:-19,-.40,i?12:-15);scene.add(boat);boats.push(boat);}
+ for(let i=0;i<2;i++){const boat=new THREE.Group();ball(boat,material('boat-hull','#9c6753'),0,0,0,.45,.18,1.05);box(boat,material('boat-deck','#d9c9a5'),0,.10,0,.68,.08,1.5,.05);box(boat,material('boat-trim','#eee7d2'),0,.23,.25,.50,.20,.45,.04);cylinder(boat,material('wood-mast','#ad8b68'),0,.9,-.25,.025,.035,1.6,8);const sail=mesh(new THREE.PlaneGeometry(.7,1.1),material('boat-sail','#e9c9b6'),boat,.32,1.12,-.25);sail.material.side=THREE.DoubleSide;boat.position.set((i?20:-24)*MAP_RATIO,-.40,(i?12:-15)*MAP_RATIO);scene.add(boat);boats.push(boat);}
  const ocean=material('ocean-life','#7ea3b3'),whaleBelly=material('whale-belly','#e6eee6'),dolphinMat=material('dolphin-blue','#9bbac8'),turtleMat=material('turtle-green','#679477'),shellMat=material('turtle-shell','#8e9670');
  function paddleGeometry(){const s=new THREE.Shape();s.moveTo(-.22,.05);s.bezierCurveTo(-.06,-.12,.25,-.48,.68,-.68);s.bezierCurveTo(.59,-.30,.44,.12,.10,.22);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.10,bevelEnabled:true,bevelSize:.035,bevelThickness:.035,bevelSegments:3,steps:1});g.translate(0,0,-.05);g.rotateX(Math.PI/2);return g;}
  const paddleGeo=paddleGeometry();
@@ -38,13 +38,13 @@ export function createEnvironment({scene,island,sea,mesh,ball,box,cylinder,mater
   if(!isDolphin){for(let k=0;k<3;k++){const groove=mesh(new THREE.TorusGeometry(.18+k*.045,.018,5,16,Math.PI),whaleBelly,animal,-.25-k*.11,-.18,.46);groove.rotation.x=Math.PI/2;}ball(animal,whaleBelly,.35,.49,0,.12,.09,.12);}
   animal.scale.setScalar(isDolphin?1.05:1.15);scene.add(animal);return animal;
  }
- for(let i=0;i<2;i++){const whale=cetacean(false,i);whales.push({object:whale,base:new THREE.Vector3(i?31:-31,-.10,i?-5:-13),phase:i*3.2});}
- for(let i=0;i<3;i++){const dolphin=cetacean(true,i);dolphins.push({object:dolphin,base:new THREE.Vector3([-29,29,32][i],-.16,[-3,-22,19][i]),phase:i*2.1});}
+ for(let i=0;i<2;i++){const whale=cetacean(false,i);whales.push({object:whale,base:new THREE.Vector3((i?31:-31)*MAP_RATIO,-.10,i?-5:-13),phase:i*3.2});}
+ for(let i=0;i<3;i++){const dolphin=cetacean(true,i);dolphins.push({object:dolphin,base:new THREE.Vector3([-29,29,32][i]*MAP_RATIO,-.16,[-3,-22,19][i]),phase:i*2.1});}
  const turtleShellMats=['#91a079','#bf9d78','#638b83'].map((c,i)=>material('turtle-shell-'+i,c));
  for(let i=0;i<3;i++){const turtle=new THREE.Group(),greenMat=turtleMat,shell=turtleShellMats[i];ball(turtle,greenMat,0,0,0,.68,.22,.52);ball(turtle,shell,-.04,.19,0,.60,.38,.49);ball(turtle,material('turtle-shell-panel-'+i,['#b4bf91','#dec09b','#91b2a4'][i]),-.04,.32,0,.37,.13,.32);for(let k=0;k<7;k++){const a=k*Math.PI*2/7,plate=ball(turtle,material('turtle-scute-'+i,['#c2c69b','#e8d1a7','#a8c5af'][i]),-.04+Math.cos(a)*.27,.43,Math.sin(a)*.27,.16,.035,.13);plate.rotation.y=-a;}
   for(const side of [-1,1])for(const x of [-.40,.40]){const foot=ball(turtle,greenMat,x,-.08,side*.39,.29,.12,.20);foot.rotation.z=x<0?-.45:.45;const toe=ball(turtle,material('turtle-claw','#e5d9b5'),x*1.45,-.10,side*.49,.07,.04,.055);}
   ball(turtle,greenMat,.60,.07,0,.31,.20,.24);for(const side of [-1,1]){ball(turtle,whaleBelly,.70,.14,side*.16,.10,.09,.035);ball(turtle,material('turtle-eye','#263d3a'),.73,.15,side*.19,.045,.055,.025);ball(turtle,material('turtle-eye-glint','#f8f2d5'),.75,.17,side*.21,.014);}
-  const mouth=mesh(new THREE.TorusGeometry(.105,.014,5,16,Math.PI),material('turtle-mouth','#527261'),turtle,.76,-.015,0);mouth.rotation.y=Math.PI/2;turtle.scale.setScalar(.95);scene.add(turtle);turtles.push({object:turtle,base:new THREE.Vector3([-27,30,28][i],-.20,[-19,7,26][i]),phase:i*2.7});}
+  const mouth=mesh(new THREE.TorusGeometry(.105,.014,5,16,Math.PI),material('turtle-mouth','#527261'),turtle,.76,-.015,0);mouth.rotation.y=Math.PI/2;turtle.scale.setScalar(.95);scene.add(turtle);turtles.push({object:turtle,base:new THREE.Vector3([-27,30,28][i]*MAP_RATIO,-.20,[-19,7,26][i]),phase:i*2.7});}
  const balloonColors=['#d77f91','#7eaa9e','#d49d63'];
  for(let i=0;i<3;i++){const balloon=new THREE.Group(),fabric=material('balloon-fabric-'+i,balloonColors[i]),basket=material('balloon-basket','#a67b5a'),envelope=balloon.add(new THREE.Group());ball(envelope,fabric,0,1.0,0,.77,1.02,.69);for(let k=0;k<6;k++){const stripe=ball(envelope,material('balloon-stripe-'+i+'-'+k,k%2?'#fff1d8':balloonColors[i]),0,1.0,0,.785,1.02,.055);stripe.rotation.y=k*Math.PI/3;}cylinder(balloon,basket,0,-.05,0,.22,.18,.30,10);for(const x of [-.18,.18])for(const z of [-.16,.16])cylinder(balloon,basket,x,.12,z,.016,.016,.48,6);balloon.scale.setScalar(1.1);{const az=balloonAz[i]*Math.PI/180,r=[70,76,72][i];balloon.position.set(Math.cos(az)*r,[19,22,18][i],Math.sin(az)*r);}balloon.traverse(o=>{o.castShadow=false;});scene.add(balloon);balloons.push({object:balloon,base:balloon.position.clone(),phase:i*2});}
  const ringGeo=new THREE.RingGeometry(.72,1,40),ringMat=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide});

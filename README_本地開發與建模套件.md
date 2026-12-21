@@ -91,7 +91,7 @@ v21 驗收：`webgl-prototype/reviews/v21/README.md`。3 項 Python 整合測試
 
 Netlify 部署規劃見 `specifications/netlify-v22-deployment-plan.md`。目前仍為本機服務，尚未完成 Netlify 雲端 API／Postgres 移植或對外部署，不可只部署 dist 就視為所有功能已上線。
 
-共用可走區域：`webgl-prototype/server-assets/walkable-v22.json`。它由實際場景碰撞資料取樣產生；若改變地形、建物或障礙物，需一併重新產生並驗證，避免伺服器與場景碰撞資料不同步。
+共用可走區域：`webgl-prototype/server-assets/walkable-v23.json`。它由實際場景碰撞資料取樣產生；若改變地形、建物或障礙物，需一併重新產生並驗證，避免伺服器與場景碰撞資料不同步。
 
 ## 獨立角色比對頁
 

@@ -1,6 +1,6 @@
 import {movePredicted} from './hope-movement-prediction.js?v=24';
 import {buildWalkGrid} from './hope-navigation.js?v=19';
-import {pieces,insidePolygon,routeClearance} from './taiwan-layout.js?v=15';
+import {pieces,insidePolygon,routeClearance} from './taiwan-layout.js?v=17';
 
 // Stable identities for simulated residents; participant nicknames take precedence.
 const residentNames=['美玲','志明','雅雯','佳蓉','建宏','淑芬','明哲','宜庭','秀蘭','家豪','惠如','俊傑'];
@@ -91,8 +91,11 @@ export function createCrowd({scene,allowed,spawn,makeCharacter,getPlayer,station
   }draw(0);
  }
  function draw(dt){
+  const player=getPlayer();
   for(const a of actors){const person=a.avatar.person;person.position.set(a.x,.7,a.z);
-   const turn=Math.atan2(Math.sin(a.heading-person.rotation.y),Math.cos(a.heading-person.rotation.y));person.rotation.y+=turn*Math.min(1,dt*9);
+   // A resident who is standing still turns to face the player walking up to them.
+   const facing=!a.walking&&!a.remote&&player&&Math.hypot(player.x-a.x,player.z-a.z)<2.2,want=facing?Math.atan2(player.x-a.x,player.z-a.z):a.heading;
+   const turn=Math.atan2(Math.sin(want-person.rotation.y),Math.cos(want-person.rotation.y));person.rotation.y+=turn*Math.min(1,dt*(facing?5:9));
    a.avatar.update(dt,a.frameDistance/Math.max(dt,.001),a.socialTimer>0?a.socialAction:a.activityStarted?(a.wait<3&&a.id%3===0?'stretch':'reading'):'idle',a.id*.63);
   }
  }

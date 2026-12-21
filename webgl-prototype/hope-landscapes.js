@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {pieces,mapPoint,seamAt,insidePolygon,bandV,routeClearance,coastline} from './taiwan-layout.js?v=15';
+import {pieces,mapPoint,seamAt,insidePolygon,bandV,routeClearance,coastline} from './taiwan-layout.js?v=17';
 
 export const themes=[
  {name:'病理科',place:'微觀花園',color:'#b68c91',roof:'gable',prop:'microscope',role:2},
@@ -138,7 +138,9 @@ export function buildLandscapes({island,material,mesh,box,ball,cylinder,collider
  for(const [i,p] of pieces.entries()){
   const theme=themes[i];let anchor=null,scale=1;
   // Keep construction away from the shared shore approaches and the main promenade.
+  const originalSize=[1.3,.9,.9,.72,.9,.72,.9,1.1,1.1,1.55][i];
   for(const size of [1.55,1.3,1.1,.9,.72,.55]){
+   if(size>originalSize)continue;
    for(const [frac,across] of [.26,.30,.72,.76,.36,.64,.42,.58,.12,.18,.86,.92,.06,.96].flatMap(v=>[.53,.38,.65,.25,.78,.15,.87].map(u=>[v,u]))){
     const v=bandV(p.row,frac),u=p.col?seamAt(v)+(1-seamAt(v))*across:seamAt(v)*across,[x,z]=mapPoint(u,v),r=1.12*size;
     if(Array.from({length:16},(_,k)=>insidePolygon(x+Math.cos(k*Math.PI/8)*r,z+Math.sin(k*Math.PI/8)*r,p.points)).every(Boolean)&&routeClearance(x,z)>r+.28&&Math.hypot(x-towerX,z-towerZ)>r+1.8&&!colliders.some(c=>Math.hypot(x-c.x,z-c.z)<r+c.r+.1)){anchor=[x,z];scale=size;break;}

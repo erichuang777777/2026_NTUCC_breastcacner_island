@@ -46,3 +46,8 @@ prove("reopening does not restore old leases", [
     first >= 0, second >= 0, first + second <= 20,
     arrivals >= 0, arrivals <= 20 - second
 ], second + arrivals <= 20)
+
+# A later arrival can only take a spare slot after reserving one per earlier ticket.
+ahead, free = Ints("ahead free")
+prove("queue admission preserves all earlier reservations",
+      [ahead >= 0, free <= 20, ahead < free], And(free - 1 >= ahead, free >= 1))

@@ -1,0 +1,25 @@
+#pov-toggle,#passport-open{pointer-events:auto;min-height:42px;cursor:pointer}
+#passport-open{background:#285646;color:#fffdf2;border:1px solid #fff9e3;border-radius:22px;padding:8px 16px;font:650 14px/1.4 system-ui}
+#controls #passport-open{width:100%;margin:8px 0}
+#passport{box-sizing:border-box;width:min(540px,94vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;padding:0 20px 22px;border:0;border-radius:22px;background:#fffcf2;color:#244b42;font:15px/1.6 system-ui;box-shadow:0 18px 80px #162f3555}
+#passport::backdrop{background:#112f38a8}
+#passport .book-head{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fffcf2;z-index:1;padding:15px 0 10px;border-bottom:1px solid #ddd9c8}
+#passport h2{margin:0;font-size:23px;color:#204f45}
+#passport h3{font-size:16px;margin:18px 0 6px;color:#244b42}
+#passport p{margin:4px 0 8px;font-size:14px}
+#passport button{background:#fffdf8;color:#205548;border:1px solid #c1d0c5;padding:8px 12px;border-radius:14px;min-height:44px;font:600 14px system-ui}
+#passport .tree-panel{margin-top:14px;background:#e7efdf;border-radius:14px;padding:12px 15px}
+#passport progress{width:100%;accent-color:#b44067}
+#passport .stamp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px}
+#passport .seal{font-size:13px;text-align:center;padding:9px 2px;border:1px dashed #bfbfae;color:#606c65;border-radius:12px}
+#passport .earned{border:3px double #ba5676;color:#9f3656;background:#fff1ee;padding:7px 0;font-weight:700}
+#passport .cat-list{display:grid;gap:4px}
+#passport .cat-row{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px dotted #d1d5c8;padding:5px 0;font-size:13px}
+#passport .card-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#passport .card-grid button{border-radius:10px;padding:5px;box-shadow:0 2px 5px #324f4114}
+#passport .card-grid button:disabled{background:#eeeade;opacity:1;color:#606c65;border-style:dashed;box-shadow:none}
+#passport .card-grid img{width:100%;display:block;margin-bottom:4px;border-radius:6px}
+#passport-toast{position:fixed;top:68%;left:50%;transform:translateX(-50%);z-index:125;padding:11px 20px;border:1px solid #ffe5d7;border-radius:22px;color:#fff;background:#783d56f5;text-align:center;pointer-events:none;max-width:85vw;width:max-content;font:650 16px system-ui}
+.hope-petal{position:fixed;top:-4vh;z-index:121;border-radius:90% 10% 80% 20%;background:#ffa5bd;pointer-events:none;animation:petal-fall 5s ease-in forwards}
+@keyframes petal-fall{to{transform:translate(12vw,110vh) rotate(600deg)}}
+@media(max-height:740px){.play-hud canvas#radar{width:125px;height:125px}.play-hud{gap:4px}}

@@ -72,7 +72,14 @@ for(const n of [21,150]){
  if(duration>20000)assert(opens.every(v=>v>=2));
 }
 const end=await feed();console.log({moved:end.filter(a=>{const b=initial.find(b=>b.id===a.id);return a.position&&(a.position.x!==b.position.x||a.position.z!==b.position.z)}).length});
-await request(control+'/release',{},active[0]);assert.equal((await request(control,undefined,waiting[0])).status,200);console.log('handover OK')
+const poll=token=>request(control+'/queue',{eventId},token);
+for(const [i,token] of waiting.entries())assert.equal((await poll(token)).v.queue.ahead,i);
+await request(control+'/release',{},active[0]);
+const race=await Promise.all([...waiting].reverse().map(poll));
+assert(race.slice(0,-1).every(r=>r.status===202));
+assert.equal(race.at(-1).status,200);
+assert.equal((await feed()).filter(x=>x.position).length,20);
+console.log('handover OK: 8 queued, only first admitted');
 
 // Reopening must not revive released slots or displace the second event.
 const toggle=status=>request('admin/events/'+eventId,{status},null,'PATCH');

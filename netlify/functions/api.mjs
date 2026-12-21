@@ -1,6 +1,6 @@
 import {getStore} from '@netlify/blobs';
 import seed from '../../webgl-prototype/education-seed.json' with {type:'json'};
-import map from '../../webgl-prototype/server-assets/walkable-v22.json' with {type:'json'};
+import map from '../../webgl-prototype/server-assets/walkable-v23.json' with {type:'json'};
 import checkpoints from '../../webgl-prototype/station-points.json' with {type:'json'};
 import {database} from '../../server/database.mjs';
 import {createApp} from '../../server/app.mjs';

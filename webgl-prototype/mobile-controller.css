@@ -14,3 +14,9 @@
 /* Ribbon count, talk button and chat float over the first-person view so the joystick never moves. */
 .pov-play{position:absolute;inset:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;pointer-events:none}.pov-ribbons{align-self:flex-start;margin:0;padding:4px 10px;border-radius:999px;background:#fffdf5e6;font-size:.8rem;color:#8a3d5a;font-weight:600}.pov-talk{pointer-events:auto;align-self:center;min-height:48px;padding:0 18px;font-size:1rem;font-weight:700;border-radius:999px;background:#fffdf5;color:#8a3d5a;border:2px solid #d6557f;box-shadow:0 4px 14px #0003}.pov-chat{pointer-events:auto;max-height:62%;overflow:auto;background:#fffdf5f2;border:1px solid #e3c4cf;border-radius:14px;padding:10px 12px;box-shadow:0 4px 14px #0002;font-size:.9rem}.pov-chat strong{display:block;color:#a24468;margin-bottom:2px}.pov-chat p{margin:0;line-height:1.5;white-space:pre-line}
 .pov-play[hidden],.pov-talk[hidden],.pov-chat[hidden]{display:none}
+
+#queue{text-wrap:balance;background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+#queue h2{margin:0;font-size:16px}
+#ahead{font-size:26px;font-weight:700;color:var(--rose);margin:16px 0 0}
+#estimate{margin:0 0 20px}
+#cancel-queue{margin-top:8px;width:100%}

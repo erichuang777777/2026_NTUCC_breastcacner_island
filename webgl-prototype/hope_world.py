@@ -27,7 +27,7 @@ class IslandWorld:
     def spawn(self,others):
         for k in self.spawn_cells:
             p=self.point(k)
-            if all(self.distance(p,o)>=.9 for o in others):return p
+            if self.distance(p,self.data["director"])>=2.5 and all(self.distance(p,o)>=1.8 for o in others):return p
         raise ValueError('島上暫時沒有空位，請稍後再試。')
     def move(self,x,z,dx,dz,dt,others):
         length=math.hypot(dx,dz)
@@ -44,6 +44,7 @@ class IslandWorld:
 
 
 def initialize_world(db):
+    db.execute('''CREATE TABLE IF NOT EXISTS control_queue(ticket INTEGER PRIMARY KEY AUTOINCREMENT,profile_id TEXT UNIQUE REFERENCES resident_profiles(id) ON DELETE CASCADE,day TEXT NOT NULL,last_seen REAL NOT NULL)''')
     db.execute('''CREATE TABLE IF NOT EXISTS player_positions(profile_id TEXT PRIMARY KEY REFERENCES resident_profiles(id),x REAL NOT NULL,z REAL NOT NULL,heading REAL NOT NULL DEFAULT 0,sequence INTEGER NOT NULL DEFAULT 0,updated_at REAL NOT NULL)''')
 
     columns={r[1] for r in db.execute('PRAGMA table_info(player_positions)')}

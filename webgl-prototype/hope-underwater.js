@@ -1,3 +1,4 @@
+import {RANGE} from './hope-sea.js?v=6';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -14,7 +15,7 @@ export function createUnderwater({scene,seaLook,seaY,time,lite=false}){
  let seed=20261220;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 
  // Seabed: a grid whose height and normal are read from the shore-distance texture in the vertex shader.
- const bedGeo=new THREE.PlaneGeometry(88,88,lite?120:200,lite?120:200);bedGeo.rotateX(-Math.PI/2);
+ const bedGeo=new THREE.PlaneGeometry(2*RANGE,2*RANGE,lite?120:200,lite?120:200);bedGeo.rotateX(-Math.PI/2);
  const bedMat=new THREE.MeshLambertMaterial({color:'#ffffff'});
  bedMat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms);

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // foam along the coast, and a sun/moon glitter path. Stays a MeshStandardMaterial so fog, lights, shadows and post still work.
 // Shallow water near the coast is see-through (the seabed and its life live in hope-underwater.js); it turns
 // opaque with distance from shore and at grazing angles, as real water does.
-const RANGE=44,SIZE=512,MAXD=14;
+export const RANGE=68,SIZE=512,MAXD=14;
 function distanceField(coastline){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;const c=canvas.getContext('2d',{willReadFrequently:true});
  c.fillStyle='#000';c.fillRect(0,0,SIZE,SIZE);c.fillStyle='#fff';c.beginPath();

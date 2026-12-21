@@ -45,7 +45,7 @@ class ContentService:
         from hope_realtime import ResidentUpdates
         self.resident_updates=ResidentUpdates()
         from hope_world import IslandWorld
-        self.world=IslandWorld(Path(__file__).parent/'server-assets/walkable-v22.json')
+        self.world=IslandWorld(Path(__file__).parent/'server-assets/walkable-v23.json')
         with connect() as db:
             db.executescript('''
             CREATE TABLE IF NOT EXISTS agent_keys(id TEXT PRIMARY KEY, label TEXT NOT NULL, token_hash TEXT UNIQUE NOT NULL, prefix TEXT NOT NULL, created_at TEXT NOT NULL, last_used_at TEXT, revoked_at TEXT);
@@ -272,6 +272,7 @@ class ContentService:
             event=db.execute('SELECT status FROM events WHERE id=?',(eid,)).fetchone()
             require(event,'找不到活動。',404)
             if event['status']!=b['status']:
+                db.execute('DELETE FROM control_queue WHERE profile_id IN (SELECT profile_id FROM participants WHERE event_id=?)',(eid,))
                 db.execute('DELETE FROM player_positions WHERE profile_id IN (SELECT profile_id FROM participants WHERE event_id=?)',(eid,))
                 db.execute('UPDATE events SET status=? WHERE id=?',(b['status'],eid))
             db.commit();h.send_json(200,{'ok':True});return
@@ -310,7 +311,7 @@ class ContentService:
             event=db.execute('SELECT id,title,date,status FROM events WHERE id=?',(path.rsplit('/',1)[-1],)).fetchone()
             require(event,'找不到這場活動，請重新掃描現場 QR Code。',404)
             h.send_json(200,dict(event,active=event['status']=='open' and event['date']==today()));return
-        if path in ('/api/participant/control','/api/participant/control/release'):
+        if path in ('/api/participant/control','/api/participant/control/release','/api/participant/control/queue'):
             self.control(h,db);return
         if path in ('/api/participant','/api/participant/answer'):
             token=h.headers.get('Authorization','').removeprefix('Bearer ')
@@ -330,10 +331,10 @@ class ContentService:
         raise ApiError(404,'找不到這項服務。')
 
     def resident_feed(self,db):
-        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE e.date=? AND e.status='open' ORDER BY CASE WHEN w.updated_at>? THEN 0 ELSE 1 END,p.created_at DESC,p.id LIMIT 30",(today(),time.time()-90)).fetchall()
+        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at,p.progress,SUM(p.progress) OVER () AS tree_steps FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE e.date=? AND e.status='open' ORDER BY CASE WHEN w.updated_at>? THEN 0 ELSE 1 END,p.created_at DESC,p.id LIMIT 30",(today(),time.time()-90)).fetchall()
         from hope_world import active_positions,position_dict
         positions={r['profile_id']:position_dict(r) for r in active_positions(db)}
-        return {'serverTime':time.time(),'profiles':[dict(id=r['id'],displayName=r['display_name'],role=r['role'],appearance=json.loads(r['appearance_json']),completed=bool(r['completed_at']),position=positions.get(r['id'])) for r in rows]}
+        return {'serverTime':time.time(),'treeSteps':rows[0]['tree_steps'] if rows else 0,'profiles':[dict(id=r['id'],displayName=r['display_name'],role=r['role'],appearance=json.loads(r['appearance_json']),completed=bool(r['completed_at']),progress=r['progress'],position=positions.get(r['id'])) for r in rows]}
 
     def stream_residents(self,h):
         require(self.resident_updates.slots.acquire(blocking=False),'即時連線暫時額滿，將使用一般同步。',503)
@@ -357,6 +358,17 @@ class ContentService:
         except (BrokenPipeError,ConnectionResetError,TimeoutError,OSError):pass
         finally:self.resident_updates.slots.release()
 
+    def wait_for_control(self,db,profile,day,now,free,enqueue):
+        db.execute('DELETE FROM control_queue WHERE day<>? OR last_seen<=? OR (profile_id IS NOT NULL AND last_seen<=?)',(day,now-300,now-30))
+        ahead=db.execute('SELECT count(*) FROM control_queue WHERE profile_id IS NOT NULL AND ticket < COALESCE((SELECT ticket FROM control_queue WHERE profile_id=?),ticket+1)',(profile,)).fetchone()[0]
+        if ahead<free:
+            db.execute('UPDATE control_queue SET profile_id=NULL,last_seen=? WHERE profile_id=?',(now,profile))
+            return None
+        require(enqueue,'操控名額已滿或有人候補，請開啟手機搖桿排隊。',409)
+        db.execute('INSERT INTO control_queue(profile_id,day,last_seen) VALUES(?,?,?) ON CONFLICT(profile_id) DO UPDATE SET last_seen=excluded.last_seen',(profile,day,now))
+        seconds=db.execute('SELECT (max(last_seen)-min(last_seen))/NULLIF(count(*)-1,0) FROM control_queue WHERE profile_id IS NULL').fetchone()[0]
+        return dict(ahead=ahead,estimatedSeconds=math.ceil(seconds*(ahead+1-free)) if seconds and seconds>0 else None)
+
     def control(self,h,db):
         from hope_world import active_positions,position_dict
         token=h.headers.get('Authorization','').removeprefix('Bearer ')
@@ -368,18 +380,27 @@ class ContentService:
         now=time.time()
         if urlsplit(h.path).path.endswith('/release'):
             require(h.command=='POST','請使用 POST。',405);self.body(h)
+            db.execute('DELETE FROM control_queue WHERE profile_id=?',(profile,))
             db.execute('DELETE FROM player_positions WHERE profile_id=?',(profile,));db.commit();h.send_json(200,{'ok':True});return
-        require(len(others)<20,'目前已有 20 位島民正在操控，請稍後再加入。',409)
-        require(h.command=='GET' or (position and position['updated_at']>now-90),'請重新開啟手機搖桿以取得操控權。',409)
+        enqueue=urlsplit(h.path).path.endswith('/queue')
+        if enqueue:
+            require(h.command=='POST','請使用 POST。',405)
+            require(self.body(h).get('eventId') in (None,event['id']),'參加紀錄不屬於這場活動。',409)
+        acquiring=h.command=='GET' or enqueue
+        if not position or position['updated_at']<=now-90:
+            require(acquiring,'請重新開啟手機搖桿以取得操控權。',409)
+            queue=self.wait_for_control(db,profile,event['date'],now,20-len(others),enqueue)
+            if queue:
+                db.commit();h.send_json(202,dict(queue=queue));return
         if not position:
             x,z=self.world.spawn(others)
             db.execute('INSERT INTO player_positions(profile_id,x,z,heading,sequence,updated_at) VALUES(?,?,?,0,0,?)',(profile,x,z,now))
             position=db.execute('SELECT * FROM player_positions WHERE profile_id=?',(profile,)).fetchone()
-        if h.command=='GET':
-            if position['updated_at']<=now-90 and any(math.hypot(position['x']-o[0],position['z']-o[1])<.7 for o in others):
+        if acquiring:
+            if not self.world.allowed(position['x'],position['z']) or (position['updated_at']<=now-90 and any(math.hypot(position['x']-o[0],position['z']-o[1])<.7 for o in others)):
                 x,z=self.world.spawn(others);db.execute('UPDATE player_positions SET x=?,z=? WHERE profile_id=?',(x,z,profile))
             db.execute('UPDATE player_positions SET updated_at=?,input_dx=0,input_dz=0 WHERE profile_id=?',(now,profile));position=db.execute('SELECT * FROM player_positions WHERE profile_id=?',(profile,)).fetchone()
-        if h.command=='POST':
+        elif h.command=='POST':
             body=self.body(h);dx,dz,sequence=body.get('dx'),body.get('dz'),body.get('sequence')
             require(all(type(v) in (int,float) and math.isfinite(v) and -1<=v<=1 for v in (dx,dz)),'移動方向不正確。')
             require(type(sequence) is int and 0<sequence<=9007199254740991,'移動序號不正確。')
@@ -390,7 +411,7 @@ class ContentService:
                 position=db.execute('SELECT * FROM player_positions WHERE profile_id=?',(profile,)).fetchone()
         else:require(h.command=='GET','請使用 GET 或 POST。',405)
         result=dict(position=position_dict(position),profileId=profile)
-        if h.command=='GET':result['participant']=self.progress(participant,db)
+        if acquiring:result['participant']=self.progress(participant,db)
         db.commit();h.send_json(200,result)
 
     def agent_dispatch(self,h,path,db):

@@ -4,7 +4,7 @@ import {pieces,joins,onLand,insidePolygon,mapPoint,WORLD_SCALE,coastline} from '
 assert.equal(pieces.length,10);
 assert.equal(joins.length,23);
 assert.equal(onLand(30,0),false);
-assert.equal(WORLD_SCALE,2.4);
+assert.equal(WORLD_SCALE,4.32);
 assert(joins.filter(j=>j.r>=2).length>=20);
 for(const piece of pieces){
  assert(piece.points.every(p=>p.every(Number.isFinite)));

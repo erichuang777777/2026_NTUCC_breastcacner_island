@@ -6,11 +6,11 @@ import {createApp} from '../server/app.mjs';
 import {hashPassword} from '../server/validation.mjs';
 import {IslandWorld} from '../server/world.mjs';
 import seed from '../webgl-prototype/education-seed.json' with {type:'json'};
-import map from '../webgl-prototype/server-assets/walkable-v22.json' with {type:'json'};
+import map from '../webgl-prototype/server-assets/walkable-v23.json' with {type:'json'};
 import checkpoints from '../webgl-prototype/station-points.json' with {type:'json'};
 
 test('cloud API preserves publishing, authorization, events, controls, uploads and shared wishes',async t=>{
- const pg=new PGlite();for(const file of ['202611150001_initial.sql','202611150002_quiz_analytics.sql'])await pg.exec(await readFile('netlify/database/migrations/'+file,'utf8'));
+ const pg=new PGlite();for(const file of ['202611150001_initial.sql','202611150002_quiz_analytics.sql','202612210001_control_queue.sql'])await pg.exec(await readFile('netlify/database/migrations/'+file,'utf8'));
  let tail=Promise.resolve();const serial=fn=>{const p=tail.then(fn);tail=p.catch(()=>{});return p;};const wrap=r=>({...r,rowCount:r.affectedRows??r.rows.length});
  const db={query:(s,a=[])=>serial(async()=>wrap(await pg.query(s,a))),transaction:fn=>serial(()=>pg.transaction(tx=>fn(async(s,a=[])=>wrap(await tx.query(s,a)))))};
  const blobs=new Map(),store=()=>({set:async(k,d)=>blobs.set(k,Buffer.from(d)),get:async(k,{type})=>{const d=blobs.get(k);return !d?null:type==='stream'?new Blob([d]).stream():d.buffer.slice(d.byteOffset,d.byteOffset+d.byteLength);},delete:async k=>blobs.delete(k)});
@@ -98,6 +98,49 @@ test('cloud API preserves publishing, authorization, events, controls, uploads a
   assert.equal((await call('participant/control','POST',{dx:0,dz:0,sequence:high+1})).status,409);
   assert.equal((await ok('participant/control')).position.sequence,high);
   bearer='';
+ });
+ await t.test('queue reserves slots, expires stale tickets and estimates from actual handovers',async()=>{
+  clock+=91000;
+  const e=await ok('admin/events','POST',{title:'候補',date:(await ok('admin/session')).today});
+  const tokens=[],control='participant/control',queue=control+'/queue';
+  assert.equal((await call(queue,'POST',{})).status,401);
+  for(let i=0;i<24;i++){
+   bearer=(await ok('events/join','POST',{eventId:e.id,name:'候補'+i})).token;
+   tokens.push(bearer);
+   if(i<20)assert((await ok(queue,'POST',{eventId:e.id})).position);
+  }
+  const poll=i=>{bearer=tokens[i];return ok(queue,'POST',{eventId:e.id});};
+  const release=i=>{bearer=tokens[i];return ok(control+'/release','POST',{});};
+  assert.equal((await call(queue,'POST',{eventId:'wrong'})).status,409);
+  for(let i=20;i<23;i++)assert.deepEqual((await poll(i)).queue,{ahead:i-20,estimatedSeconds:null});
+  await release(0);
+  bearer=tokens[23];assert.equal((await call(control)).status,409);
+  assert.equal((await poll(23)).queue.ahead,3);
+  assert.equal((await poll(21)).queue.ahead,1);
+  assert((await poll(20)).position);
+  clock+=5000;
+  await release(1);assert((await poll(21)).participant);
+  assert.deepEqual((await poll(23)).queue,{ahead:1,estimatedSeconds:10});
+  clock+=25000;
+  assert.equal((await poll(23)).queue.ahead,0);
+  assert.equal((await poll(22)).queue.ahead,1);
+  await release(23);assert.equal((await poll(22)).queue.ahead,0);
+  bearer='';
+  for(const status of ['closed','open'])await ok('admin/events/'+e.id,'PATCH',{status});
+  assert.equal((await pg.query('SELECT * FROM control_queue WHERE profile_id IS NOT NULL')).rows.length,0);
+  assert((await poll(22)).position);
+ });
+ await t.test('tree totals include off-screen guests and exclude closed sessions',async()=>{
+  bearer='';
+  const before=(await ok('events/residents')).treeSteps;
+  const e=await ok('admin/events','POST',{title:'希望樹',date:(await ok('admin/session')).today});
+  for(let i=0;i<34;i++)await ok('events/join','POST',{name:'樹苗'+i,eventId:e.id});
+  await pg.query('UPDATE participants SET progress=1 WHERE event_id=$1',[e.id]);
+  const feed=await ok('events/residents');
+  assert.equal(feed.profiles.length,30);
+  assert.equal(feed.treeSteps,before+34);
+  await ok('admin/events/'+e.id,'PATCH',{status:'closed'});
+  assert.equal((await ok('events/residents')).treeSteps,before);
  });
  await pg.close();
 });

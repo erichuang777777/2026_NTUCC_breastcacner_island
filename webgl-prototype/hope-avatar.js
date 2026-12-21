@@ -25,6 +25,34 @@ const shadowTexture=new THREE.CanvasTexture(shadowCanvas),shadowGeometry=new THR
 const shadowMaterial=new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false});
 const solePosition=new THREE.Vector3(),actorPosition=new THREE.Vector3();
 
+// Procedural poses layered over the authored clips (degrees, in each bone's own frame: -x swings a limb
+// forward, +x bends a knee, +z lifts the left arm outward). Riding, sitting, cheering and dancing all reuse
+// the shared skeleton, so every cast member and accessory follows along.
+const POSE_BONES=['hips','spine','head','upper_arm.L','forearm.L','upper_arm.R','forearm.R','thigh.L','shin.L','thigh.R','shin.R','foot.L','foot.R'];
+const poseEuler=new THREE.Euler(),poseQuat=new THREE.Quaternion();
+const limbs=(arm,fore,leg,shin,mirror=0)=>({'upper_arm.L':[arm[0],0,arm[1]],'upper_arm.R':[arm[0],0,-arm[1]],'forearm.L':[fore,0,0],'forearm.R':[fore,0,0],'thigh.L':[leg[0],0,leg[1]],'thigh.R':[leg[0]+mirror,0,-leg[1]],'shin.L':[shin,0,0],'shin.R':[shin,0,0]});
+const POSES={
+ // Seated on the saddle, leaning to the handlebar; the cycle drives two opposite pedal strokes.
+ 'ride-bike':(t,c,m)=>({...limbs([-72,8],-18,[0,4],0),spine:[16,0,0],head:[-14,0,0],
+  'thigh.L':[-42+26*Math.sin(c),0,5],'shin.L':[48-30*Math.cos(c),0,0],'thigh.R':[-42-26*Math.sin(c),0,-5],'shin.R':[48+30*Math.cos(c),0,0],
+  hips:[0,0,2*Math.sin(c)*m],y:0,z:-.1}),
+ // One foot on the deck; the other kicks back while moving.
+ 'ride-scooter':(t,c,m)=>({...limbs([-100,6],-12,[-8,3],16),spine:[8,0,0],head:[-8,0,0],
+  'thigh.R':[-8+m*(10+26*Math.sin(c)),0,-3],'shin.R':[16+m*(18+18*Math.cos(c)),0,0],y:0,z:-.06}),
+ // Seated in the cart with both hands on the steering wheel.
+ 'ride-cart':(t,c,m)=>({...limbs([-68,-12],-22,[-84,7],80),spine:[-4,0,0],head:[-4,0,0],'forearm.L':[-22,0,-10],'forearm.R':[-22,0,10],y:0,z:.18}),
+ // Sitting on the ground, hands propped behind.
+ sit:t=>({...limbs([28,18],-6,[-88,10],6),spine:[-8,0,0],head:[6,8*Math.sin(t*.7),0],y:-.31,z:0}),
+ // Both arms up with a little hop.
+ cheer:t=>{const hop=Math.abs(Math.sin(t*Math.PI*2.2));return {...limbs([-150+12*Math.sin(t*9),48],-14,[-18*hop,4],30*hop),spine:[-6,0,0],head:[-14,0,0],y:.11*hop,z:0};},
+ // A cheerful side-step dance.
+ dance:t=>{const s=Math.sin(t*5),b=Math.abs(Math.sin(t*5));return {...limbs([-90+50*s,40],-50,[-12*b,6],18*b),'upper_arm.R':[-90-50*s,0,-40],
+  hips:[0,16*s,6*s],spine:[4,-10*s,-6*s],head:[0,8*s,6*s],y:.035*b,z:0};},
+ // Glance left and right while waiting.
+ look:t=>({head:[-4,38*Math.sin(t*1.9)*Math.min(1,t,2.6-t),0],spine:[0,8*Math.sin(t*1.9)*Math.min(1,t,2.6-t),0],y:0,z:0})
+};
+const FIDGETS=['stretch','nod','look','wave','look','nod'];
+
 export function createAvatar(index=0,appearance={},options={}){
  if(options.director){options={...options,film:true};appearance={...directorLook,...appearance};index=filmCharacterStyles.findIndex(s=>s.id==='doctor');}
  const styles=options.film?filmCharacterStyles:characterStyles,spec=styles[index]||styles[0],template=templates.get((options.film?'film:':'resident:')+spec.id);
@@ -63,20 +91,51 @@ export function createAvatar(index=0,appearance={},options={}){
   const marker=new THREE.Object3D();marker.position.copy(bone.worldToLocal(new THREE.Vector3(side==='L'?-.092:.092,0,.04)));bone.add(marker);return marker;
  }).filter(Boolean);
  const eyes=['L','R'].map(s=>bones['eye'+s]||bones['eye.'+s]||model.getObjectByName('eye_'+s)).filter(Boolean);
+ const rig={},rest={};
+ for(const name of POSE_BONES){const bone=bones[name]||bones[name.replace('.','')];if(bone){rig[name]=bone;rest[name]=bone.quaternion.clone();}}
+ // Each avatar fidgets on its own rhythm so a waiting crowd never moves in lockstep.
+ let pose=null,poseWeight=0,poseTime=0,cycle=0,idleFor=0,nextFidget=5+(index*7.3)%6,fidgets=0;
+ const boneQuat=new THREE.Quaternion();
+ function setBone(name,deg,weight){
+  const bone=rig[name];if(!bone||!deg)return;
+  boneQuat.setFromEuler(poseEuler.set(deg[0]*THREE.MathUtils.DEG2RAD,deg[1]*THREE.MathUtils.DEG2RAD,deg[2]*THREE.MathUtils.DEG2RAD));
+  bone.quaternion.slerp(poseQuat.copy(rest[name]).multiply(boneQuat),weight);
+ }
  function update(dt,speed=0,activity='idle',phase=0){
   elapsed+=dt;lastSpeed=speed;gesture=Math.max(0,gesture-dt);
-  const desired=speed>.025?'walk':gesture>0?gestureType:activity==='reading'?'read':actions[activity]?activity:'idle';
-  if(desired!==current&&actions[desired]){actions[current]?.fadeOut(.18);actions[desired].reset().fadeIn(.18).play();current=desired;}
+  const riding=activity.startsWith('ride-'),moving=!riding&&speed>.025;
+  // Ride, sit, cheer and dance are procedural; a gesture (wave, cheer, a fidget) briefly overrides the rest.
+  const gesturePose=gesture>0&&POSES[gestureType]?gestureType:null;
+  const wanted=riding?activity:moving?null:gesturePose||(POSES[activity]?activity:null);
+  if(wanted&&wanted!==pose){pose=wanted;poseTime=0;}
+  poseWeight=THREE.MathUtils.clamp(poseWeight+(wanted?dt:-dt)*6,0,1);if(!poseWeight&&!wanted)pose=null;
+  poseTime+=dt;
+  // Idle fidgets: after a few still seconds, stretch, nod, glance around or wave.
+  if(!moving&&!riding&&activity==='idle'&&gesture<=0){idleFor+=dt;if(idleFor>nextFidget){idleFor=0;fidgets++;nextFidget=6+(index*3.7+fidgets*5.3+phase*11)%7;gestureType=FIDGETS[(index+fidgets)%FIDGETS.length];gesture=gestureType==='look'?2.6:2.2;}}
+  else idleFor=0;
+  const clip=moving?'walk':riding||(pose&&pose!=='look'&&poseWeight>0)?'idle':gesture>0&&actions[gestureType]?gestureType:activity==='reading'?'read':actions[activity]?activity:'idle';
+  if(clip!==current&&actions[clip]){actions[current]?.fadeOut(.18);actions[clip].reset().fadeIn(.18).play();current=clip;}
   // The same authored stride and measured movement drive both players and residents.
   actions.walk.timeScale=THREE.MathUtils.clamp(speed/(.64*size),.25,2.8);
   mixer.update(dt);booklet.visible=current==='read';
+  // Pedal and kick cycles follow the real ground speed.
+  const pace=riding?THREE.MathUtils.clamp(speed/(1.2*size),0,1):0;cycle+=riding?dt*speed/size*3.2:0;
+  const shape=pose?POSES[pose](poseTime,cycle,pace):null;
+  if(shape)for(const name of POSE_BONES)setBone(name,shape[name],poseWeight);
+  // Running leans the body into the stride.
+  const lean=moving?THREE.MathUtils.clamp((speed/size-1.1)*9,0,12):0;
+  if(lean&&rig.spine)rig.spine.quaternion.multiply(boneQuat.setFromEuler(poseEuler.set(lean*THREE.MathUtils.DEG2RAD,0,0)));
   const blinkTime=(elapsed+phase)%4.7,blink=blinkTime>4.48?Math.max(.07,Math.abs(blinkTime-4.59)/.11):1;
   for(const eye of eyes)eye.scale.y=blink;
-  model.position.y=0;model.updateMatrixWorld(true);person.getWorldPosition(actorPosition);
-  if(soles.length){const footY=Math.min(...soles.map(s=>s.getWorldPosition(solePosition).y));model.position.y=THREE.MathUtils.clamp(actorPosition.y-footY,-.2,.2);}
+  model.position.set(0,0,0);model.updateMatrixWorld(true);person.getWorldPosition(actorPosition);
+  let ground=0;if(soles.length){const footY=Math.min(...soles.map(s=>s.getWorldPosition(solePosition).y));ground=THREE.MathUtils.clamp(actorPosition.y-footY,-.2,.2);}
+  // Riding, sitting and hopping place the body by the pose instead of planting the feet.
+  const placed=shape&&pose!=='look';
+  model.position.y=placed?THREE.MathUtils.lerp(ground,shape.y,poseWeight):ground;model.position.z=placed?shape.z*poseWeight:0;
  }
  function wave(){gesture=2.5;gestureType='wave';}
+ function cheer(){gesture=1.8;gestureType='cheer';}
  function dispose(){mixer.stopAllAction();mixer.uncacheRoot(model);ownMaterials.forEach(m=>m.dispose());outfit.dispose();paperMaterial.dispose();coverMaterial.dispose();cover.geometry.dispose();paper.geometry.dispose();person.removeFromParent();}
  update(0);
- return {person,model,update,wave,dispose,audit:()=>({asset:options.director?'blender-film-v07-director':options.film?'blender-film-v07':'blender-cast-v07',kind:options.director?'director':options.film?'film':'resident',role:spec.id,style,visibleParts,accessories:outfit.worn,appearance:{...appearance},action:current,speed:+lastSpeed.toFixed(3),bones:Object.keys(bones).length,footMarkers:soles.length,blinkBones:eyes.length,groundCorrection:model.position.y,animations:Object.keys(actions)})};
+ return {person,model,update,wave,cheer,dispose,audit:()=>({pose:pose&&poseWeight>.5?pose:null,asset:options.director?'blender-film-v07-director':options.film?'blender-film-v07':'blender-cast-v07',kind:options.director?'director':options.film?'film':'resident',role:spec.id,style,visibleParts,accessories:outfit.worn,appearance:{...appearance},action:current,speed:+lastSpeed.toFixed(3),bones:Object.keys(bones).length,footMarkers:soles.length,blinkBones:eyes.length,groundCorrection:model.position.y,animations:Object.keys(actions)})};
 }

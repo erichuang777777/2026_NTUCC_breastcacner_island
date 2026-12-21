@@ -1,9 +1,12 @@
-import {connectResidentFeed} from './hope-resident-feed.js?v=24';
+import {createPassport} from './hope-passport.js?v=1';
+import {treePoint,cats} from './hope-exploration.js?v=1';
+import {connectResidentFeed} from './hope-resident-feed.js?v=25';
 import {gridAllows,createMovementPredictor} from './hope-movement-prediction.js?v=24';
 import {createControlPump} from './hope-control-pump.js?v=23';
 import {showQuizFeedback,clearQuizFeedback,labelQuizChoice} from './hope-quiz-feedback.js?v=1';
 import {playSound,showBanner,bindSoundToggle} from './hope-arrival.js?v=2';
 const $=id=>document.getElementById(id),eventId=new URLSearchParams(location.search).get('event'),token=sessionStorage.getItem(eventId?'hopeEventParticipant:'+eventId:'hopeEventParticipantV1');
+let passport,treeSteps=0;
 let position=null,profileId=null,vector={dx:0,dz:0},sequence=0,ready=false,lastSent=0,stopped=false,pointer=null,povFrame=null,povHeading=0,viewMode='map',predictor=null,displayPosition=null,residents=[],residentFeed=null;
 async function api(path,data){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),2500);
@@ -58,7 +61,7 @@ let mapFollow=true;const mapSvg=$('mini-map'),clamp=(v,a,b)=>Math.min(b,Math.max
 function applyMapMode(){const k=mapFollow?.8:1;$('my-marker').setAttribute('r',k);$('my-marker').setAttribute('stroke-width',.45*k);for(const dot of $('map-stations').children)dot.setAttribute('r',mapFollow?.34:.55);$('map-zoom').textContent=mapFollow?'看全島':'跟隨角色';$('map-zoom').setAttribute('aria-pressed',String(!mapFollow));}
 $('map-zoom').onclick=()=>{mapFollow=!mapFollow;applyMapMode();if(displayPosition||position)renderMap(displayPosition||position);};
 function renderMap(p){
- const box=mapSvg.getBoundingClientRect(),aspect=box.height>24?(box.width-24)/(box.height-24):2.4,h=mapFollow?20:62,w=mapFollow?h*aspect:34,x=mapFollow?p.x-w/2:-17,y=mapFollow?p.z-h/2:-31,view=`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h}`;
+ const box=mapSvg.getBoundingClientRect(),aspect=box.height>24?(box.width-24)/(box.height-24):2.4,h=mapFollow?20:114,w=mapFollow?h*aspect:60,x=mapFollow?p.x-w/2:-30,y=mapFollow?p.z-h/2:-55,view=`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h}`;
  if(mapSvg.getAttribute('viewBox')!==view)mapSvg.setAttribute('viewBox',view);
  const t=target(),route=$('map-route'),pointer=$('map-pointer');route.toggleAttribute('hidden',!t);
  if(!t){pointer.setAttribute('hidden','');return;}
@@ -66,7 +69,7 @@ function renderMap(p){
  const edge=h*.09,cx=clamp(t.x,x+edge,x+w-edge),cy=clamp(t.z,y+edge,y+h-edge),off=cx!==t.x||cy!==t.z;pointer.toggleAttribute('hidden',!off);
  if(off)pointer.setAttribute('transform',`translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${(Math.atan2(t.x-p.x,p.z-t.z)*180/Math.PI).toFixed(1)}) scale(${(h*.055).toFixed(2)})`);
 }$('quiz-continue').onclick=$('quiz-later').onclick=()=>quizDialog.close();$('checkpoint-open').onclick=openQuiz;
-function showPosition(p,sentAt=performance.now()){position=p;predictor?.acknowledge(p,sentAt);if(!predictor)displayPosition=p;$('position-text').textContent='● 這是你的位置';publishView();}
+function showPosition(p,sentAt=performance.now()){position=p;passport?.visit(p);predictor?.acknowledge(p,sentAt);if(!predictor)displayPosition=p;$('position-text').textContent='● 這是你的位置';publishView();}
 function setVector(dx,dz){const length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}vector={dx,dz};const world=worldVector();predictor?.input(world.dx,world.dz);$('stick').style.transform=`translate(${dx*47}px,${dz*47}px)`;}
 function stop(){pointer=null;setVector(0,0);send(true);}
 function worldVector(){if(viewMode!=='pov')return {...vector};return {dx:-Math.cos(povHeading)*vector.dx-Math.sin(povHeading)*vector.dz,dz:Math.sin(povHeading)*vector.dx-Math.cos(povHeading)*vector.dz};}
@@ -78,7 +81,7 @@ const pump=createControlPump({send:async()=>{
 }});
 function send(force=false){if(!ready||stopped||document.hidden&&!force)return;const idle=vector.dx===0&&vector.dz===0;if(!force&&idle&&performance.now()-lastSent<1000)return;pump.request(force&&idle);}
 function publishView(){if(povFrame&&position)povFrame.contentWindow?.postMessage({type:'hope-pov-state',profileId,position:displayPosition||position,checkpoint:targetIndex()},location.origin);}
-function publishResidents(){povFrame?.contentWindow?.postMessage({type:'hope-pov-residents',profiles:residents},location.origin);}
+function publishResidents(){povFrame?.contentWindow?.postMessage({type:'hope-pov-residents',profiles:residents,treeSteps},location.origin);}
 function closePOV(){povFrame?.remove();povFrame=null;viewMode='map';$('pov-card').hidden=true;$('pov-play').hidden=true;$('pov-talk').hidden=true;$('pov-chat').hidden=true;$('map-card').hidden=false;}
 function setView(mode){stop();closePOV();viewMode=mode;
  document.querySelectorAll('[data-controller-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.controllerView===mode)));
@@ -102,19 +105,88 @@ $('joystick').onpointermove=event=>{if(event.pointerId===pointer)point(event);};
 for(const name of ['pointerup','pointercancel','lostpointercapture'])$('joystick').addEventListener(name,stop);
 for(const button of document.querySelectorAll('[data-dx]')){button.onpointerdown=event=>{button.setPointerCapture(event.pointerId);setVector(Number(button.dataset.dx),Number(button.dataset.dz));send(true);};for(const name of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(name,stop);}
 const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-window.addEventListener('keydown',event=>{if(directions[event.key]&&ready&&!quizDialog.open){event.preventDefault();setVector(...directions[event.key]);send();}});window.addEventListener('keyup',event=>{if(directions[event.key])stop();});window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+window.addEventListener('keydown',event=>{if(!passport?.active()&&directions[event.key]&&ready&&!quizDialog.open){event.preventDefault();setVector(...directions[event.key]);send();}});window.addEventListener('keyup',event=>{if(directions[event.key])stop();});window.addEventListener('blur',stop);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
 $('release-control').onclick=async()=>{ready=false;stopped=true;setVector(0,0);try{await api('participant/control/release',{});location.href='event-join.html'+(eventId?'?event='+encodeURIComponent(eventId):'');}catch(error){stopped=false;ready=true;$('message').textContent=error.message;}};
+let queueRequest,queueTimer;
+$('cancel-queue').onclick=async()=>{
+ stopped=true;
+ clearTimeout(queueTimer);
+ $('cancel-queue').disabled=true;
+ try{
+  await queueRequest.catch(()=>{});
+  await api('participant/control/release',{});
+  location.replace('event-join.html'+(eventId?'?event='+encodeURIComponent(eventId):''));
+ }catch(error){
+  $('connection').textContent='取消尚未確認';
+  $('message').textContent='請重新取消。若未連線，順位會在 30 秒後失效，已取得的操控權會在 90 秒後釋出。';
+  $('cancel-queue').disabled=false;
+ }
+};
 async function init(){
  if(!token){$('join-prompt').hidden=false;$('connection').textContent='尚未加入';if(eventId)$('join-link').href='resident-setup.html?event='+encodeURIComponent(eventId);return;}
- try{const data=await api('participant/control');if(eventId&&data.participant.eventId!==eventId)throw Error('參加紀錄不屬於這場活動。');profileId=data.profileId;sequence=data.position.sequence;showPosition(data.position);$('resident-name').textContent=data.participant.name;$('event-title').textContent=data.participant.title;$('my-marker').setAttribute('fill',data.participant.appearance.shirt);$('challenge-link').href='event-join.html?event='+encodeURIComponent(data.participant.eventId);$('controls').hidden=false;ready=true;$('connection').textContent='操控已連線';journey=data.participant;
+ if(stopped)return;
+ if(document.hidden){
+  document.addEventListener('visibilitychange',init,{once:true});
+  return;
+ }
+ try{
+  queueRequest=api('participant/control/queue',{eventId});
+  const data=await queueRequest;
+  if(stopped)return;
+  $('message').textContent='';
+  if(data.queue){
+   const {ahead,estimatedSeconds}=data.queue;
+   $('connection').textContent='排隊中';
+   $('queue').hidden=false;
+   $('ahead').textContent=ahead?'前方還有 '+ahead+' 人':'下一位就是你';
+   $('estimate').textContent=estimatedSeconds==null?'等待時間估算中':estimatedSeconds<60?'預估等候不到 1 分鐘':'預估等候約 '+Math.ceil(estimatedSeconds/60)+' 分鐘';
+   queueTimer=setTimeout(init,5000);
+   return;
+  }
+  $('queue').hidden=true;
+  if(eventId&&data.participant.eventId!==eventId)throw Error('參加紀錄不屬於這場活動。');profileId=data.profileId;sequence=data.position.sequence;showPosition(data.position);$('resident-name').textContent=data.participant.name;$('event-title').textContent=data.participant.title;$('my-marker').setAttribute('fill',data.participant.appearance.shirt);$('challenge-link').href='event-join.html?event='+encodeURIComponent(data.participant.eventId);$('controls').hidden=false;ready=true;$('connection').textContent='操控已連線';journey=data.participant;
  const navigation=await fetch('/api/events/navigation').then(r=>{if(!r.ok)throw Error('導航資料載入失敗');return r.json();}).catch(()=>null);
  if(navigation){predictor=createMovementPredictor({allowed:gridAllows(navigation),others:()=>residents.filter(r=>r.id!==profileId&&r.position).map(r=>r.position)});predictor.acknowledge(position);}
- residentFeed=connectResidentFeed(profiles=>{residents=profiles;publishResidents();});
+ residentFeed=connectResidentFeed((profiles,count)=>{residents=profiles;treeSteps=count;passport?.progress(count);publishResidents();});
  const points=await fetch('station-points.json').then(r=>r.json()).catch(()=>null);
  if(points){stations=points.stations;checkpoints=points.checkpoints;for(const s of stations){const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',s.x);dot.setAttribute('cy',s.z);dot.setAttribute('r','.55');$('map-stations').append(dot);}}
  applyMapMode();renderCheckpoint();
- const map=await fetch('controller-map.json').then(r=>r.json());for(const points of map.islands){const path=document.createElementNS('http://www.w3.org/2000/svg','polygon');path.setAttribute('points',points.map(p=>p.join(',')).join(' '));path.setAttribute('fill','#c7d5b4');path.setAttribute('stroke','#8fac95');path.setAttribute('stroke-width','.12');$('map-islands').append(path);}
- }catch(error){$('connection').textContent='尚未連線';$('message').textContent=error.message;$('join-prompt').hidden=false;if(error.status===401&&eventId)$('join-link').href='resident-setup.html?event='+encodeURIComponent(eventId);else if(error.status===409){$('join-link').textContent='重新連線';$('join-link').href=location.href;}}
+ const map=await fetch('controller-map.json').then(r=>r.json());
+ passport=createPassport({host:$('controls'),stations,sights:map.sights,identity:profileId,onOpen:stop});
+ $('map-card').after($('passport-open'));
+ passport.visit(position);passport.progress(treeSteps);
+ for(const point of [treePoint,...cats.map(c=>c.point)]){
+  const [x,z]=point;
+  const marker=document.createElementNS(mapSvg.namespaceURI,'text');
+  marker.setAttribute('x',x);marker.setAttribute('y',z);marker.setAttribute('font-size','1.3');marker.setAttribute('text-anchor','middle');
+  marker.textContent=point===treePoint?'🌳':'🐾';$('map-campus').append(marker);
+ }
+ if(map.campus){
+  for(const marker of $('map-campus').querySelectorAll('g')){
+   const place=map.campus.find(p=>p.name===marker.querySelector('title').textContent);
+   if(place)marker.setAttribute('transform',`translate(${place.point.join(' ')})`);
+  }
+  $('map-campus').removeAttribute('hidden');
+ }
+ for(const {name,point:[x,z]} of map.sights||[]){
+  const marker=document.createElementNS(mapSvg.namespaceURI,'path');
+  marker.setAttribute('d','M0 -.72 L.56 0 L0 .72 L-.56 0Z');
+  marker.setAttribute('transform',`translate(${x} ${z})`);
+  marker.setAttribute('fill','#956019');
+  const title=document.createElementNS(mapSvg.namespaceURI,'title');title.textContent=name;
+  marker.append(title);mapSvg.insertBefore(marker,$('map-stations'));
+ }
+ for(const points of map.islands){const path=document.createElementNS('http://www.w3.org/2000/svg','polygon');path.setAttribute('points',points.map(p=>p.join(',')).join(' '));path.setAttribute('fill','#c7d5b4');path.setAttribute('stroke','#8fac95');path.setAttribute('stroke-width','.12');$('map-islands').append(path);}
+ }catch(error){
+  if(stopped)return;
+  if(!ready&&(!error.status||error.status>=500||error.status===429)){
+   $('connection').textContent='重新連線中';
+   $('message').textContent='連線不穩，5 秒後自動重試。';
+   queueTimer=setTimeout(init,5000);
+   return;
+  }
+  $('queue').hidden=true;
+  $('connection').textContent='尚未連線';$('message').textContent=error.message;$('join-prompt').hidden=false;if(error.status===401&&eventId)$('join-link').href='resident-setup.html?event='+encodeURIComponent(eventId);else if(error.status===409){$('join-link').textContent='重新連線';$('join-link').href=location.href;}}
 }
 function renderController(){requestAnimationFrame(renderController);if(document.hidden||!ready)return;displayPosition=predictor?.sample()||position;if(displayPosition){$('my-marker').setAttribute('cx',displayPosition.x);$('my-marker').setAttribute('cy',displayPosition.z);publishView();renderMap(displayPosition);checkArrival();}}
 requestAnimationFrame(renderController);setInterval(send,60);init();

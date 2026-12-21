@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {pieces,insidePolygon} from './taiwan-layout.js?v=15';
+import {pieces,insidePolygon} from './taiwan-layout.js?v=17';
 // Night-only atmosphere: layered twinkling starfield with a faint milky-way band, fireflies, cheap additive lamp pools
 // on the ground (no extra real lights) and a slow lighthouse beam. Everything fades with the night amount and is skipped
 // in the lightweight phone POV frame.

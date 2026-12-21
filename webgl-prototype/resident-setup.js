@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {characterStyles} from './hope-characters.js?v=22';
-import {loadAvatarLibrary,createAvatar} from './hope-avatar.js?v=49';
+import {loadAvatarLibrary,createAvatar} from './hope-avatar.js?v=51';
 import {accessorySlots,accessoryColors,randomAccessories} from './hope-accessory-catalog.js?v=1';
 import {attachPhotoPicker} from './hope-photo-colors.js?v=1';
 

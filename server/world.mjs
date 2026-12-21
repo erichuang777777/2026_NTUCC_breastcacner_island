@@ -7,7 +7,7 @@ export class IslandWorld {
  distance(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
  point(k){return [this.origin[0]+(k%this.width+.5)*this.step,this.origin[1]+(Math.floor(k/this.width)+.5)*this.step];}
  allowed(x,z){const ix=Math.floor((x-this.origin[0])/this.step),iz=Math.floor((z-this.origin[1])/this.step);return ix>=0&&ix<this.width&&iz>=0&&iz<this.height&&this.cells.has(iz*this.width+ix);}
- spawn(others){for(const k of this.spawnCells){const p=this.point(k);if(others.every(o=>this.distance(p,o)>=.9))return p;}throw Error('島上暫時沒有空位。');}
+ spawn(others){for(const k of this.spawnCells){const p=this.point(k);if(this.distance(p,this.data.director)>=2.5&&others.every(o=>this.distance(p,o)>=1.8))return p;}throw Error('島上暫時沒有空位。');}
  move(x,z,dx,dz,dt,others){const length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}const distance=2*Math.max(0,Math.min(.25,dt)),steps=Math.max(1,Math.ceil(distance/.06)),free=(nx,nz)=>this.allowed(nx,nz)&&others.every(o=>this.distance([nx,nz],o)>=.58);
   for(let i=0;i<steps;i++){const sx=dx*distance/steps,sz=dz*distance/steps;if(free(x+sx,z+sz)){x+=sx;z+=sz;}else if(free(x+sx,z))x+=sx;else if(free(x,z+sz))z+=sz;}return [x,z];
  }
