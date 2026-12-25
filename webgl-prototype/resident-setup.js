@@ -52,8 +52,8 @@ form.onsubmit=async e=>{e.preventDefault();if(submitting)return;submitting=true;
 async function initEvent(){
  if(!eventId){await refreshProfiles();return;}
  document.querySelector('.saved').hidden=true;$('display-name').required=true;const submit=form.querySelector('[type="submit"]');submit.textContent='加入希望島，開啟手機搖桿';submit.disabled=true;
- try{eventInfo=await request('/api/events/'+encodeURIComponent(eventId));$('setup-intro').textContent=eventInfo.title+' · '+eventInfo.date+'｜先設定你的角色，再開始今天的希望旅程。';if(!eventInfo.active)throw Error('活動尚未開始或已結束，請洽現場工作人員。');submit.disabled=!castReady;
- const existing=sessionStorage.getItem('hopeEventParticipant:'+eventId);if(existing){const a=document.createElement('a');a.href='event-join.html?event='+encodeURIComponent(eventId);a.textContent='已參加過？繼續原本的闖關';$('setup-note').append(document.createElement('br'),a);}
+ try{eventInfo=await request('/api/events/'+encodeURIComponent(eventId));$('setup-intro').textContent=eventId==='open'?'常駐希望島全天開放。取個暱稱，設定角色後就能和大家一起玩。':eventInfo.title+' · '+eventInfo.date+'｜先設定你的角色，再開始今天的希望旅程。';if(!eventInfo.active)throw Error('活動尚未開始或已結束，請洽現場工作人員。');submit.disabled=!castReady;
+ const existing=sessionStorage.getItem('hopeEventParticipant:'+eventId);if(existing){const a=document.createElement('a');a.href=(eventId==='open'?'mobile-controller.html':'event-join.html')+'?event='+encodeURIComponent(eventId);a.textContent=eventId==='open'?'繼續操控原本的角色':'已參加過？繼續原本的闖關';$('setup-note').append(document.createElement('br'),a);}
  }catch(error){message.textContent=error.message;}
 }
 const photo=attachPhotoPicker({button:$('photo-open'),panel:$('photo-panel'),targets:[['skin','膚色'],['hair','頭髮'],['shirt','上衣'],['pants','褲子'],['color-accent','配件']],onPick:(id,color)=>{$(id).value=color;drawAvatar();}});

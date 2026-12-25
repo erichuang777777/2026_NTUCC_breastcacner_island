@@ -131,13 +131,13 @@ class ContentService:
         return dict(payload, category=payload['stations'][0] if len(payload['stations'])==1 else payload['stations'], references=payload['source'], id=row['id'], version=payload.get('publicationVersion',row['version']) if public else row['version'], status='published' if public else row['status'], updatedAt=row['updated_at'], hasPublished=bool(row['published']))
 
     def event_active(self, event):
-        require(event and event['status']=='open' and event['date']==today(), '活動尚未開始或已結束，請洽現場工作人員。', 409)
+        require(event and event['status']=='open' and (event['id']=='open' or event['date']==today()), '活動尚未開始或已結束，請洽現場工作人員。', 409)
 
     def progress(self, row, db):
         event = db.execute('SELECT * FROM events WHERE id=?',(row['event_id'],)).fetchone()
         questions = json.loads(event['questions']); index=row['progress']
         profile = db.execute('SELECT * FROM resident_profiles WHERE id=?',(row['profile_id'],)).fetchone()
-        result=dict(id=row['id'],eventId=event['id'],role=profile['role'],appearance=json.loads(profile['appearance_json']),title=event['title'],date=event['date'],active=event['date']==today() and event['status']=='open',progress=index,total=len(questions),completedAt=row['completed_at'],name=profile['display_name'])
+        result=dict(id=row['id'],eventId=event['id'],role=profile['role'],appearance=json.loads(profile['appearance_json']),title=event['title'],date=event['date'],active=event['status']=='open' and (event['id']=='open' or event['date']==today()),progress=index,total=len(questions),completedAt=row['completed_at'],name=profile['display_name'])
         if index<len(questions): result['question'] = {k:questions[index][k] for k in ('prompt','choices')}
         return result
 
@@ -261,7 +261,7 @@ class ContentService:
             h.send_header('Content-Disposition',f"{mode}; filename*=UTF-8''{quote(row['name'])}");h.end_headers();h.wfile.write(data);return
         if path=='/api/admin/events':
             if method=='GET':
-                rows=db.execute('SELECT e.id,e.code,e.title,e.date,e.status,COUNT(p.id) joined,SUM(CASE WHEN p.completed_at IS NOT NULL THEN 1 ELSE 0 END) completed FROM events e LEFT JOIN participants p ON p.event_id=e.id GROUP BY e.id ORDER BY e.date DESC').fetchall();h.send_json(200,{'events':[dict(r) for r in rows]});return
+                rows=db.execute('SELECT e.id,e.code,e.title,e.date,e.status,COUNT(p.id) joined,SUM(CASE WHEN p.completed_at IS NOT NULL THEN 1 ELSE 0 END) completed FROM events e LEFT JOIN participants p ON p.event_id=e.id WHERE e.id<>? GROUP BY e.id ORDER BY e.date DESC',('open',)).fetchall();h.send_json(200,{'events':[dict(r) for r in rows]});return
             if method=='POST':
                 b=self.body(h);title=b.get('title','');date=b.get('date','');require(isinstance(title,str) and isinstance(date,str),'活動名稱與日期格式錯誤。');title=title.strip();require(1<=len(title)<=100,'請填寫活動名稱。')
                 require(re.fullmatch(r'\d{4}-\d{2}-\d{2}',date),'活動日期格式錯誤。');datetime.strptime(date,'%Y-%m-%d')
@@ -269,6 +269,7 @@ class ContentService:
         if path.startswith('/api/admin/events/') and method=='PATCH':
             b=self.body(h);require(b.get('status') in ('open','closed'),'活動狀態錯誤。');eid=path.rsplit('/',1)[-1]
             db.execute('BEGIN IMMEDIATE')
+            require(eid!='open','常駐入口不屬於活動。',404)
             event=db.execute('SELECT status FROM events WHERE id=?',(eid,)).fetchone()
             require(event,'找不到活動。',404)
             if event['status']!=b['status']:
@@ -276,11 +277,16 @@ class ContentService:
                 db.execute('DELETE FROM player_positions WHERE profile_id IN (SELECT profile_id FROM participants WHERE event_id=?)',(eid,))
                 db.execute('UPDATE events SET status=? WHERE id=?',(b['status'],eid))
             db.commit();h.send_json(200,{'ok':True});return
+        if path=='/api/events/open' and method=='GET':
+            h.send_json(200,dict(id='open',title='常駐希望島',date='',status='open',active=True));return
         if path=='/api/events/today' and method=='GET':
             h.send_json(200,{'events':[dict(r) for r in db.execute("SELECT id,title,date FROM events WHERE date=? AND status='open'",(today(),))]});return
         if path=='/api/events/join' and method=='POST':
             b=self.body(h)
             db.execute('BEGIN IMMEDIATE')
+            if b.get('eventId')=='open':
+                db.execute("INSERT INTO events VALUES('open','OPEN','常駐希望島','','open',?,?) ON CONFLICT(id) DO NOTHING",
+                           (json.dumps(self.seed['questions'],ensure_ascii=False),stamp()))
             event=db.execute('SELECT * FROM events WHERE id=?',(b['eventId'],)).fetchone() if b.get('eventId') else db.execute('SELECT * FROM events WHERE code=?',(str(b.get('code','')).strip().upper(),)).fetchone()
             self.event_active(event)
             token=b.get('joinToken') or secrets.token_urlsafe(32)
@@ -310,7 +316,7 @@ class ContentService:
         if re.fullmatch(r'/api/events/[a-f0-9-]{36}',path) and method=='GET':
             event=db.execute('SELECT id,title,date,status FROM events WHERE id=?',(path.rsplit('/',1)[-1],)).fetchone()
             require(event,'找不到這場活動，請重新掃描現場 QR Code。',404)
-            h.send_json(200,dict(event,active=event['status']=='open' and event['date']==today()));return
+            h.send_json(200,dict(event,active=event['status']=='open' and (event['id']=='open' or event['date']==today())));return
         if path in ('/api/participant/control','/api/participant/control/release','/api/participant/control/queue'):
             self.control(h,db);return
         if path in ('/api/participant','/api/participant/answer'):
@@ -331,7 +337,7 @@ class ContentService:
         raise ApiError(404,'找不到這項服務。')
 
     def resident_feed(self,db):
-        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at,p.progress,SUM(p.progress) OVER () AS tree_steps FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE e.date=? AND e.status='open' ORDER BY CASE WHEN w.updated_at>? THEN 0 ELSE 1 END,p.created_at DESC,p.id LIMIT 30",(today(),time.time()-90)).fetchall()
+        rows=db.execute("SELECT r.id,r.display_name,r.role,r.appearance_json,p.completed_at,p.progress,SUM(p.progress) OVER () AS tree_steps FROM resident_profiles r JOIN participants p ON p.profile_id=r.id JOIN events e ON e.id=p.event_id LEFT JOIN player_positions w ON w.profile_id=r.id WHERE (e.date=?1 OR (e.id='open' AND w.updated_at>?2)) AND e.status='open' ORDER BY CASE WHEN w.updated_at>?2 THEN 0 ELSE 1 END,p.created_at DESC,p.id LIMIT 30",(today(),time.time()-90)).fetchall()
         from hope_world import active_positions,position_dict
         positions={r['profile_id']:position_dict(r) for r in active_positions(db)}
         return {'serverTime':time.time(),'treeSteps':rows[0]['tree_steps'] if rows else 0,'profiles':[dict(id=r['id'],displayName=r['display_name'],role=r['role'],appearance=json.loads(r['appearance_json']),completed=bool(r['completed_at']),progress=r['progress'],position=positions.get(r['id'])) for r in rows]}
@@ -359,7 +365,7 @@ class ContentService:
         finally:self.resident_updates.slots.release()
 
     def wait_for_control(self,db,profile,day,now,free,enqueue):
-        db.execute('DELETE FROM control_queue WHERE day<>? OR last_seen<=? OR (profile_id IS NOT NULL AND last_seen<=?)',(day,now-300,now-30))
+        db.execute("DELETE FROM control_queue WHERE day NOT IN (?,'') OR last_seen<=? OR (profile_id IS NOT NULL AND last_seen<=?)",(today(),now-300,now-30))
         ahead=db.execute('SELECT count(*) FROM control_queue WHERE profile_id IS NOT NULL AND ticket < COALESCE((SELECT ticket FROM control_queue WHERE profile_id=?),ticket+1)',(profile,)).fetchone()[0]
         if ahead<free:
             db.execute('UPDATE control_queue SET profile_id=NULL,last_seen=? WHERE profile_id=?',(now,profile))

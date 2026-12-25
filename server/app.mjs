@@ -26,6 +26,18 @@ export function createApp({db,store,seed,world,checkpoints=null,env=process.env,
     if(path==='/api/admin/session'&&method==='GET')return json({authenticated,configured:!!env.HOPE_ADMIN_PASSWORD_HASH||!!(await q("SELECT key FROM content_settings WHERE key='password'")).rows.length,today,cloud:true,chunkedUploads:true});
     if(path==='/api/admin/logout'&&method==='POST'){await q('DELETE FROM admin_sessions WHERE token=$1',[adminToken]);return json({ok:true},200,{'Set-Cookie':`hope_admin=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${url.protocol==='https:'?'; Secure':''}`});}
     if(path.startsWith('/api/admin/'))need(authenticated,'請先登入管理介面。',401);
+    if(path==='/api/admin/wishes'&&method==='GET'){
+     const after=url.searchParams.get('after');
+     if(after===null){
+      const {rows}=await q('SELECT status, COUNT(*) AS n FROM wishes GROUP BY status');
+      return json(Object.fromEntries(rows.map(r=>[r.status,Number(r.n)])));
+     }
+     need(after===''||/^wish-[a-f0-9]{32}$/.test(after),'願望分頁識別碼錯誤。');
+     // Keep each response below the function payload limit. Never export owner credentials.
+     const {rows}=await q(`SELECT id,text,island,status,created_at AS "createdAt",completed_at AS "completedAt"
+       FROM wishes WHERE id > $1 ORDER BY id LIMIT 1001`,[after]);
+     return json({wishes:rows.slice(0,1000),next:rows.length>1000?rows[999].id:null});
+    }
     // Clearing every wish is irreversible, so the request must carry the exact confirmation phrase.
     if(path==='/api/admin/wishes'){need(method==='DELETE','請重新整理頁面。',405);const b=await body();need(b.confirm==='清空所有願望','請輸入「清空所有願望」確認。');const deleted=Number((await q('SELECT COUNT(*) n FROM wishes')).rows[0].n);await q('DELETE FROM wishes');return json({deleted});}
     if(path==='/api/admin/entry'){if(method==='PATCH'){const b=await body();let u;try{u=new URL(b.url);}catch{throw new ApiError(400,'網址格式錯誤。');}need(u.protocol==='https:'&&!u.username&&!u.password&&u.pathname==='/'&&!u.search&&!u.hash,'請輸入 HTTPS 網站根網址。');await q("INSERT INTO content_settings VALUES('entry_url',$1) ON CONFLICT(key) DO UPDATE SET value=excluded.value",[u.origin]);}else need(method==='GET','操作不支援。',405);const entry=(await q("SELECT value FROM content_settings WHERE key='entry_url'")).rows[0];return json({url:env.HOPE_PUBLIC_URL||entry?.value||url.origin,localOnly:false,cloud:true});}

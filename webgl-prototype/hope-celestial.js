@@ -20,7 +20,7 @@ gl_FragColor=vec4(mix(horizon,col,smoothstep(0.,.095,d.y)),1.0);\n#include <colo
  dome.name='world-sky-dome';dome.renderOrder=-10;scene.add(dome);
  const dayTop=new THREE.Color('#3f8fd0'),nightTop=new THREE.Color('#071326'),dayMid=new THREE.Color('#86c4e8'),nightMid=new THREE.Color('#10253d'),duskTop=new THREE.Color('#4d63a8'),duskMid=new THREE.Color('#a893c4'),dayHorizon=new THREE.Color('#c4e0ee'),nightHorizon=new THREE.Color('#29445b'),dusk=new THREE.Color('#f5bd9c'),glowSun=new THREE.Color('#ffe2a8'),glowMoon=new THREE.Color('#b4ccff'),bandDusk=new THREE.Color('#ff9a72');
  const sunDirV=new THREE.Vector3(),moonDirV=new THREE.Vector3();
- let projections={};const target=new THREE.Color(),skyZenith=new THREE.Color(),skyHorizon=new THREE.Color(),horizonOut=new THREE.Color();
+ let projections={};const target=new THREE.Color(),skyZenith=new THREE.Color(),horizonOut=new THREE.Color();
  // Authored (display) colours; `encode` optionally pre-compensates them for a tone-mapping post pipeline.
  function setEncoded(out,source){out.copy(source);if(encode)encode(out);return out;}
  function horizonFor(state,out=new THREE.Color()){target.copy(nightHorizon).lerp(dayHorizon,state.daylight).lerp(dusk,state.twilight*.7);return setEncoded(out,target);}

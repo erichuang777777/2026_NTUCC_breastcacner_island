@@ -54,7 +54,7 @@ def initialize_world(db):
 
 def active_positions(db):
     from hope_content import today
-    return db.execute("SELECT w.* FROM player_positions w JOIN participants p ON p.profile_id=w.profile_id JOIN events e ON e.id=p.event_id WHERE e.date=? AND e.status='open' AND w.updated_at>?",(today(),time.time()-90)).fetchall()
+    return db.execute("SELECT w.* FROM player_positions w JOIN participants p ON p.profile_id=w.profile_id JOIN events e ON e.id=p.event_id WHERE (e.date=? OR e.id='open') AND e.status='open' AND w.updated_at>?",(today(),time.time()-90)).fetchall()
 
 
 def position_dict(row):

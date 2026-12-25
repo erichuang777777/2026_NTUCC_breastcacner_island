@@ -4,6 +4,8 @@
 
 正式網站：[開啟希望之島](https://ntucc-hope-island-2026.netlify.app/) · [衛教與活動管理](https://ntucc-hope-island-2026.netlify.app/education-admin.html)。已連接 GitHub main 自動部署；新站獨立使用，舊資料留在本機。
 
+首頁「多人同遊」與固定入口 `/resident-setup.html?event=open` 全天開放。管理後台「多人入口與活動」可放大或下載常駐 QR Code。第一次加入時系統會自動建立共用房間，無須先建立活動。常駐與指定場次共用 20 個操控名額、候補和投影，常駐角色釋放操控權或逾 90 秒未更新就會離開投影。若需獨立統計，請讓參加者掃描指定場次的 QR Code。
+
 ## 完整雲端架構
 
 - 前端：原生 JavaScript／Three.js；大螢幕投影、角色設定、手機搖桿／POV、衛教管理各有獨立頁面。

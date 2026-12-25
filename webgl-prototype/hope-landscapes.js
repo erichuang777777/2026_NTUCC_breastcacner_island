@@ -14,7 +14,7 @@ export const themes=[
  {name:'生育保存',place:'種子溫室',color:'#8c6a92',roof:'glass',prop:'sprout',role:1}
 ];
 
-export function buildLandscapes({island,material,mesh,box,ball,cylinder,colliders,createCharacter,towerX,towerZ}){
+export function buildLandscapes({island,material,mesh,box,ball,cylinder,colliders,towerX,towerZ}){
  const ivory=material('architecture-ivory','#f0e6d3'),timber=material('architecture-timber','#a17c5a'),glass=material('architecture-glass','#a9c8cb',.28),brass=material('architecture-brass','#c5aa70',.4),green=material('garden-leaf','#7f9c75'),stone=material('garden-stone','#c8bfab');
  const anchors=[],npcModels=[],nightMaterials=[];let nightAmount=0,windowCount=0;
  const litGlass=glass.clone();litGlass.emissive.set('#ffd39a');litGlass.emissiveIntensity=0;nightMaterials.push({material:litGlass,strength:1.7});
@@ -84,7 +84,7 @@ export function buildLandscapes({island,material,mesh,box,ball,cylinder,collider
   }else if(index===7){
    volume(-.27,.65,0,.88,1.18,1.04);roof(-.27,1.26,0,1.02,1.18);
    volume(.5,.45,.05,.54,.78,.90);roof(.5,.86,.05,.67,1.02);
-   cylinder(parent,facade,-.27,1.80,0,.20,.23,.26,32);const clock=ring(-.27,1.79,.23,.14,.025,timber);volume(-.27,1.83,.25,.015,.09,.02,dark);volume(-.23,1.79,.25,.09,.015,.02,dark);
+   cylinder(parent,facade,-.27,1.80,0,.20,.23,.26,32);ring(-.27,1.79,.23,.14,.025,timber);volume(-.27,1.83,.25,.015,.09,.02,dark);volume(-.23,1.79,.25,.09,.015,.02,dark);
    window(-.49,.76,.55,.23,.37);window(.51,.53,.53,.25,.33);
    for(const x of [-.65,.1])volume(x,.42,.72,.05,.8,.05,timber);volume(-.27,.87,.69,.93,.10,.35,accent);
    volume(.5,1.27,-.22,.16,.48,.19,timber);

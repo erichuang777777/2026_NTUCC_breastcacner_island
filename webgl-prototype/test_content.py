@@ -52,6 +52,22 @@ class ContentTests(unittest.TestCase):
         status,restored=self.request(path+'/restore','POST',{'version':draft['version'],'revision':revisions[0]['id']});self.assertEqual(status,200);self.assertEqual(restored['body'],'衛教內容')
         self.assertEqual(self.request(path+'/unpublish','POST',{'version':restored['version']})[0],200)
         self.assertEqual(self.request('/api/files/'+f['id'],auth=False)[0],404)
+    def test_permanent_island_without_admin(self):
+        self.assertTrue(self.request('/api/events/open')[1]['active'])
+        status,guest=self.request('/api/events/join','POST',dict(eventId='open',name='常駐島民'))
+        self.assertEqual(status,201)
+        self.token=guest['token']
+        self.assertEqual(self.request('/api/events/today')[1]['events'],[])
+        status,data=self.request('/api/participant/control/queue','POST',dict(eventId='open'))
+        self.assertEqual(status,200)
+        self.assertTrue(data['participant']['active'])
+        self.assertEqual(self.request('/api/events/residents')[1]['profiles'][0]['id'],data['profileId'])
+        self.request('/api/participant/control/release','POST',{})
+        self.assertEqual(self.request('/api/events/residents')[1]['profiles'],[])
+        self.setup_admin()
+        self.assertEqual(self.request('/api/admin/events')[1]['events'],[])
+        self.assertEqual(self.request('/api/admin/events/open','PATCH',dict(status='closed'))[0],404)
+
     def test_event_correct_answers_resume_and_close(self):
         self.setup_admin();status,event=self.request('/api/admin/events','POST',{'title':'測試活動','date':today()});self.assertEqual(status,201)
         status,joined=self.request('/api/events/join','POST',{'code':event['code'],'name':'測試島民','role':'visitor','color':'#abcdef'},auth=False);self.assertEqual(status,201);self.token=joined['token']

@@ -181,3 +181,15 @@ test('bloom triggers on crossing each ten, never on joins, repeats or decreases'
  assert.equal(bloomState(11,9).celebrate,true);
  assert.equal(bloomState(10,9).level,10);
 });
+
+test('server keeps v76 slide and player clearance, and excludes disconnected cells',()=>{
+ const world=new IslandWorld({origin:[0,0],width:4,height:2,step:1,walkable:[0,1,3,4,5],spawn:[.5,.5]});
+ assert.equal(world.allowed(3.5,.5),false);
+ // Independent baseline now that prediction and server movement share the same implementation.
+ const [x,z]=world.move(1.9,.5,1,1,1,[]);
+ assert.ok(Math.abs(x-1.9785674201318386)<1e-12);
+ assert.ok(Math.abs(z-.8535533905932742)<1e-12);
+ const [stopX,stopZ]=world.move(.5,.5,1,0,.25,[[1.2,.5]]);
+ assert.ok(Math.abs(stopX-.6111111111111112)<1e-12);
+ assert.equal(stopZ,.5);
+});

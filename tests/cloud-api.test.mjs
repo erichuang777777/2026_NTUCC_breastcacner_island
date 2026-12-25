@@ -47,6 +47,29 @@ test('cloud API preserves publishing, authorization, events, controls, uploads a
   assert.equal((await call('wishes/key','POST',{key:'ABC'})).status,400);assert.equal((await call('wishes/key','POST',{key:'ABCD-EFGH-JKMN'})).status,404);
   assert.equal((await ok('wishes/key','POST',{key:key.toLowerCase().replaceAll('-',' ')})).key,key);const mine=(await ok('wishes')).wishes.filter(w=>w.canEdit).map(w=>w.text).sort();assert.deepEqual(mine,['換手機也找得到','新手機的願望'].sort());
   cookie='hope_wisher='+'x'.repeat(40);const legacy='wish-'+'e'.repeat(32);await ok('wishes','POST',{id:legacy,text:'舊版願望',island:0});const upgraded=await ok('wishes/key','POST',{});assert.notEqual(upgraded.key,key);assert.equal((await ok('wishes')).wishes.find(w=>w.id===legacy).canEdit,true);cookie=adminCookie;});
+ await t.test('admin backup includes every page without exposing owner credentials',async()=>{
+  for(const path of ['admin/wishes','admin/wishes?after='])
+   assert.equal((await call(path,'GET',undefined,{noCookie:true})).status,401);
+  assert.equal((await call('admin/wishes?after=invalid')).status,400);
+  await pg.exec(`INSERT INTO wishes SELECT 'wish-'||lpad(i::text,32,'0'),'backup-test','備份',0,'completed','2026-01-01','2026-01-02' FROM generate_series(1,10001) AS i`);
+  const counts=await ok('admin/wishes');
+  assert(counts.lit>0&&counts.archived>0&&counts.completed>=10001);
+  const exported=[];
+  let after='';
+  do{
+   const page=await ok('admin/wishes?after='+after);
+   assert(page.wishes.length<=1000);
+   exported.push(...page.wishes);
+   after=page.next;
+  }while(after);
+  assert.equal(exported.length,Object.values(counts).reduce((a,b)=>a+b,0));
+  assert.equal(new Set(exported.map(w=>w.id)).size,exported.length);
+  assert.deepEqual(Object.keys(exported[0]).sort(),['completedAt','createdAt','id','island','status','text']);
+  const archived=exported.find(w=>w.status==='archived');
+  assert.equal(archived.text,'私人願望');
+  assert(archived.completedAt);
+  await pg.exec("DELETE FROM wishes WHERE owner='backup-test'");
+ });
  await t.test('only a signed-in admin with the exact phrase can clear every wish',async()=>{const adminCookie=cookie;cookie='';assert.equal((await call('admin/wishes','DELETE',{confirm:'清空所有願望'})).status,401);cookie=adminCookie;assert.equal((await call('admin/wishes','DELETE',{confirm:'清空'})).status,400);const total=(await ok('wishes')).wishes.length;cookie=adminCookie;assert(total>0);assert.equal((await ok('admin/wishes','DELETE',{confirm:'清空所有願望'})).deleted,total);assert.equal((await ok('wishes')).wishes.length,0);cookie=adminCookie;});
  await t.test('closed activity rejects movement and answers',async()=>{await ok('admin/events/'+event.id,'PATCH',{status:'closed'});bearer=secondUser.token;assert.equal((await call('participant/control')).status,409);bearer='';});
  await t.test('reopening discards only that event’s leases, retaining participants and progress',async()=>{
@@ -141,6 +164,45 @@ test('cloud API preserves publishing, authorization, events, controls, uploads a
   assert.equal(feed.treeSteps,before+34);
   await ok('admin/events/'+e.id,'PATCH',{status:'closed'});
   assert.equal((await ok('events/residents')).treeSteps,before);
+ });
+ await t.test('permanent island works without a host, keeps its queue at midnight and shares event capacity',async()=>{
+  clock=Date.parse('2030-01-01T23:59:55+08:00');
+  cookie='';bearer='';
+  assert.deepEqual((await ok('events/today')).events,[]);
+  assert.equal((await ok('events/open')).active,true);
+  const join=async(name,eventId='open')=>(await ok('events/join','POST',{name,eventId})).token;
+  const queue=async(token,eventId='open')=>{
+   bearer=token;
+   return ok('participant/control/queue','POST',{eventId});
+  };
+  const first=await join('常駐一號');
+  const {profileId,participant}=await queue(first);
+  assert.equal(participant.active,true);
+  assert.equal((await ok('events/residents')).profiles[0].id,profileId);
+  assert.deepEqual((await ok('events/today')).events,[]);
+  await ok('admin/login','POST',{password:'test-only-password'});
+  assert(!(await ok('admin/events')).events.some(e=>e.id==='open'));
+  assert.equal((await call('admin/events/open','PATCH',{status:'closed'})).status,404);
+  const event=await ok('admin/events','POST',{date:'2030-01-01',title:'跨日測試'});
+  const guest=await join('指定場次',event.id);
+  assert((await queue(guest,event.id)).position);
+  for(let i=0;i<18;i++)assert((await queue(await join('島民'+i))).position);
+  const waiting=await join('候補');
+  assert.equal((await queue(waiting)).queue.ahead,0);
+  const next=await join('下一位');
+  clock+=6000;
+  assert.equal((await queue(next)).queue.ahead,1);
+  assert((await queue(waiting)).position);
+  bearer=guest;
+  assert.equal((await call('participant/control')).status,409);
+  bearer=first;
+  assert.equal((await ok('participant')).active,true);
+  assert.equal((await ok('participant/control','POST',{dx:1,dz:0,sequence:1})).position.sequence,1);
+  assert.equal((await ok('events/residents')).profiles.length,20);
+  await ok('participant/control/release','POST',{});
+  assert(!(await ok('events/residents')).profiles.some(p=>p.id===profileId));
+  clock+=91000;
+  assert.deepEqual((await ok('events/residents')).profiles,[]);
  });
  await pg.close();
 });

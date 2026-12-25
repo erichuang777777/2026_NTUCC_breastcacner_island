@@ -1,5 +1,5 @@
 // Use the same walk grid, speed and substeps as the authoritative server.
-export function gridAllows(data){const cells=new Set(data.walkable);return (x,z)=>{const ix=Math.floor((x-data.origin[0])/data.step),iz=Math.floor((z-data.origin[1])/data.step);return ix>=0&&ix<data.width&&iz>=0&&iz<data.height&&cells.has(iz*data.width+ix);};}
+export function gridAllows(data,cells=new Set(data.walkable)){return (x,z)=>{const ix=Math.floor((x-data.origin[0])/data.step),iz=Math.floor((z-data.origin[1])/data.step);return ix>=0&&ix<data.width&&iz>=0&&iz<data.height&&cells.has(iz*data.width+ix);};}
 export function movePredicted(p,input,seconds,allowed,others=[]){
  let {x,z}=p;let {dx,dz}=input;const length=Math.hypot(dx,dz);if(length>1){dx/=length;dz/=length;}
  const distance=2*Math.max(0,Math.min(.25,seconds)),steps=Math.max(1,Math.ceil(distance/.06));

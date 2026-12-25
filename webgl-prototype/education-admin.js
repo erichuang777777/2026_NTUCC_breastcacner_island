@@ -1,3 +1,4 @@
+import {wishCSV} from './hope-wish-export.js';
 import qrcode from './vendor/qrcode.mjs';
 import {educationStations} from './hope-education.js?v=17';
 const $=id=>document.getElementById(id),statuses={draft:'草稿',review:'待審閱',published:'已發布',archived:'已下架'};
@@ -36,17 +37,20 @@ async function events(){
  const entry=await api('admin/entry');entryURL=entry.url||'';$('entry-url').value=entryURL;
  $('entry-note').textContent=entry.cloud?'使用手機掃描活動 QR Code 即可加入，不必連上展示電腦的 Wi-Fi。':entry.localOnly?'服務目前僅接受本機連線，請先啟用區域網路服務再讓手機掃描。':'手機請與展示電腦連上同一個 Wi-Fi；使用院內公開網址時，請在下方更新入口位址。';
  const {events:items}=await api('admin/events');$('event-list').replaceChildren();
- for(const e of items){
-  const section=node('article',undefined,'event-item');section.append(node('h3',e.title),node('p',`${e.date} · ${e.status==='open'?'開放':'已關閉'} · ${e.joined} 人參加／${e.completed} 人通關`));
+ for(const e of [{id:'open',title:'常駐希望島'},...items]){
+  const permanent=e.id==='open';
+  const section=node('article',undefined,'event-item');
+  section.append(node('h3',e.title),node('p',permanent?'全天開放，固定 QR Code 可重複使用。參加人數與答題紀錄不列入指定場次。':`${e.date} · ${e.status==='open'?'開放':'已關閉'} · ${e.joined} 人參加／${e.completed} 人通關`));
   if(entryURL){const url=new URL('/resident-setup.html',entryURL);url.searchParams.set('event',e.id);const svg=makeQR(url.href),qr=node('div',undefined,'event-qr');qr.innerHTML=svg;qr.setAttribute('role','img');qr.setAttribute('aria-label',e.title+'：掃描設定角色');
    const a=node('a','開啟角色設定','button');a.href=url.href;a.target='_blank';a.rel='noopener';
    const enlarge=node('button','放大 QR Code');enlarge.onclick=()=>{$('qr-title').textContent=e.title;$('qr-image').innerHTML=svg;$('qr-link').href=url.href;$('qr-link').textContent=url.href;$('qr-dialog').showModal();};
-   const download=node('button','下載 QR Code');download.onclick=()=>{const blob=new Blob([svg],{type:'image/svg+xml'}),href=URL.createObjectURL(blob),link=node('a');link.href=href;link.download='hope-island-'+e.date+'-'+e.id.slice(0,8)+'.svg';link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);};
+   const download=node('button','下載 QR Code');download.onclick=()=>{const blob=new Blob([svg],{type:'image/svg+xml'}),href=URL.createObjectURL(blob),link=node('a');link.href=href;link.download=permanent?'hope-island-open.svg':'hope-island-'+e.date+'-'+e.id.slice(0,8)+'.svg';link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);};
    section.append(qr,node('p','掃描 → 設定角色 → 加入希望島 → 三題闖關','hint'),a,enlarge,download);
   }else section.append(node('p','請先設定手機可連線的入口網址。','hint'));
-  const toggle=node('button',e.status==='open'?'結束活動':'重新開放');toggle.onclick=()=>run(async()=>{await api('admin/events/'+e.id,'PATCH',{status:e.status==='open'?'closed':'open'});await events();message('活動狀態已更新。');});section.append(toggle,quizStatistics(e));$('event-list').append(section);
+  $('event-list').append(section);
+  if(permanent)continue;
+  const toggle=node('button',e.status==='open'?'結束活動':'重新開放');toggle.onclick=()=>run(async()=>{await api('admin/events/'+e.id,'PATCH',{status:e.status==='open'?'closed':'open'});await events();message('活動狀態已更新。');});section.append(toggle,quizStatistics(e));
  }
- if(!items.length)$('event-list').append(node('p','建立活動後，這裡會顯示專屬入口 QR Code。'));
 }
 $('entry-form').onsubmit=e=>{e.preventDefault();run(async()=>{await api('admin/entry','PATCH',{url:$('entry-url').value});await events();message('入口網址已更新，請重新下載活動 QR Code。');});};
 $('close-qr').onclick=()=>$('qr-dialog').close();
@@ -71,13 +75,43 @@ function quizStatistics(event){
  details.addEventListener('toggle',()=>{if(details.open)load();});refresh.onclick=load;return details;
 }
 
-// Wish management: counts, a CSV backup (admins can read wish text) and an irreversible clear.
-let wishRows=[];
-async function loadWishes(){const {wishes}=await api('wishes');wishRows=wishes;const lit=wishes.filter(w=>w.status==='lit').length;$('wish-stats').textContent=`目前共有 ${wishes.length.toLocaleString()} 個願望：${lit.toLocaleString()} 個點亮中、${(wishes.length-lit).toLocaleString()} 個已實現。`;}
+async function loadWishes(){
+ const {lit=0,completed=0,archived=0}=await api('admin/wishes');
+ const total=lit+completed+archived;
+ $('wish-stats').textContent=`共 ${total.toLocaleString()} 筆，點亮中 ${lit} 筆，已還願 ${completed+archived} 筆（含已封存 ${archived} 筆）。`;
+ return {lit,completed,archived};
+}
 $('refresh-wishes').onclick=()=>run(loadWishes);
-$('backup-wishes').onclick=()=>run(async()=>{await loadWishes();const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"',stations=['病理科','影像醫學','腫瘤內科','腫瘤外科','整形外科','放射腫瘤科','心臟科','家庭醫學科','復健科','生育保存'];
- const csv='\ufeff'+[['願望','科別島嶼','狀態','許願時間','還願時間'],...wishRows.map(w=>[w.text,stations[w.island]??w.island,w.status==='lit'?'點亮中':'已實現',w.createdAt,w.completedAt])].map(r=>r.map(cell).join(',')).join('\r\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`希望島願望備份-${new Date().toISOString().slice(0,10)}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);message(`已下載 ${wishRows.length} 個願望的備份。`);});
+async function backupWishes(format){
+ const status=$('backup-status');
+ status.textContent='正在準備備份…';
+ try{
+  const counts=await loadWishes(),rows=[];
+  let after='';
+  do{
+   const page=await api('admin/wishes?after='+encodeURIComponent(after));
+   rows.push(...page.wishes);
+   after=page.next;
+   status.textContent=`已讀取 ${rows.length.toLocaleString()} 筆…`;
+  }while(after);
+  const current=await loadWishes();
+  for(const key of Object.keys(counts)){
+   if(current[key]!==counts[key]||rows.filter(w=>w.status===key).length!==counts[key])
+    throw Error('備份期間願望有異動，請重新下載。');
+  }
+  const now=new Date(),date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei'}).format(now);
+  const csv=format==='csv';
+  const content=csv?wishCSV(rows):JSON.stringify({exportedAt:now.toISOString(),wishes:rows},null,2);
+  const a=node('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:csv?'text/csv;charset=utf-8':'application/json'}));
+  a.download=`希望島願望備份-${date}.${format}`;
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  status.textContent=`已送出 ${rows.length.toLocaleString()} 筆紀錄的下載要求，請到下載資料夾確認檔案。`;
+ }catch(error){status.textContent='未產生備份。'+error.message;throw error;}
+}
+$('backup-wishes').onclick=()=>run(()=>backupWishes('csv'));
+$('backup-json').onclick=()=>run(()=>backupWishes('json'));
 $('clear-wishes').onsubmit=e=>{e.preventDefault();const phrase=$('clear-confirm').value.trim();if(phrase!=='清空所有願望'){message('請完整輸入「清空所有願望」。',true);return;}
  if(!confirm('確定要清空所有願望嗎？這個動作無法復原。'))return;
  run(async()=>{const {deleted}=await api('admin/wishes','DELETE',{confirm:phrase});$('clear-confirm').value='';await loadWishes();message(`已清空 ${deleted.toLocaleString()} 個願望。島上的星空會在幾秒內同步。`);});};

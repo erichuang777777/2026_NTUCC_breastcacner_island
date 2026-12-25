@@ -9,7 +9,7 @@ import {createCelestial} from './hope-celestial.js?v=29';
 import {createNightFX} from './hope-night.js?v=3';
 import {applySway} from './hope-wind.js?v=1';
 import {createPostFX,inverseAces} from './hope-postfx.js?v=1';
-import {pieces,joins,mapPoint,seamAt,onLand,bandV,routeClearance,MAP_RATIO,WORLD_SCALE,SHORE_JOIN_RADIUS,insidePolygon} from './taiwan-layout.js?v=17';
+import {pieces,joins,mapPoint,seamAt,onLand,bandV,routeClearance,MAP_RATIO,WORLD_SCALE} from './taiwan-layout.js?v=17';
 import {characterStyles,filmCharacterStyles} from './hope-characters.js?v=22';
 import {loadAvatarLibrary,createAvatar} from './hope-avatar.js?v=51';
 import {randomAccessories} from './hope-accessory-catalog.js?v=1';
@@ -23,9 +23,8 @@ import {buildLandscapes,themes} from './hope-landscapes.js?v=28';
 import {createCrowd} from './hope-crowd.js?v=31';
 import {createEnvironment} from './hope-environment.js?v=27';
 import {createWishSky} from './hope-wishes.js?v=32';
-import {educationStations,challengeQuestions} from './hope-education.js?v=17';
+import {educationStations,challengeQuestions} from './hope-education.js?v=18';
 import {loadPublishedEducation,readingKey,appendArticle} from './hope-education-live.js?v=21';
-educationStations.forEach(s=>s.items=[]);
 if(new URLSearchParams(location.search).get('projection')==='1')document.body.dataset.projection='true';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -59,7 +58,7 @@ function ball(parent,mat,x,y,z,sx,sy=sx,sz=sx){const w=sx<.12?6:sx<.3?9:sx<.6?12
 function box(parent,mat,x,y,z,w,h,d,r=.05){const seg=r<.06?1:2;return mesh(cachedGeometry(['box',w,h,d,seg,r].join('|'),()=>new RoundedBoxGeometry(w,h,d,seg,r)),mat,parent,x,y,z);}
 function cylinder(parent,mat,x,y,z,top,bottom,h,n=64){const seg=Math.max(8,Math.min(n,32,Math.round(10+12*Math.max(top,bottom))));return mesh(cachedGeometry(['cyl',top,bottom,h,seg].join('|'),()=>new THREE.CylinderGeometry(top,bottom,h,seg)),mat,parent,x,y,z);}
 const island=new THREE.Group();island.name='taiwan-ten-islands';scene.add(island);
-const baseY=.7,topY=.7;
+const topY=.7;
 const hospitalPoint=[8,-40],hospitalWidth=10.5,hospitalRadius=6.2;
 const towerPoint=[.6,-39.4],[towerX,towerZ]=towerPoint;
 const directorPoint=[hospitalPoint[0],hospitalPoint[1]+4.6],spawn=[8,-32];
@@ -100,8 +99,7 @@ for(const p of pieces)for(let k=0;k<6;k++){
 for(const p of pieces){const [x,z]=p.center;if(colliders.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.2))continue;const m=new THREE.MeshStandardMaterial({color:'#fff0ba',emissive:'#ffc76e',emissiveIntensity:1});cylinder(island,wood,x,1.0,z,.025,.035,.6,8);box(island,m,x,1.36,z,.13,.18,.13,.02);lamps.push(m);}
 const sea=mesh(new THREE.PlaneGeometry(640,640,100,100),material('sea','#60a8b3',.42),scene,0,-.59,0);sea.rotation.x=-Math.PI/2;sea.castShadow=false;
 
-const characterTools={material,ball,box,mesh,cylinder};
-const landscape=buildLandscapes({island,material,mesh,box,ball,cylinder,colliders,createCharacter:()=>null,towerX,towerZ});
+const landscape=buildLandscapes({island,material,mesh,box,ball,cylinder,colliders,towerX,towerZ});
 const environment=createEnvironment({scene,island,sea,mesh,ball,box,cylinder,material,colliders,phonePOV});
 const sights=buildSights({island,material,mesh,ball,box,cylinder,colliders});
 const nightFX=createNightFX({scene,towerPosition:new THREE.Vector3(towerX,6.2,towerZ),pixelRatio:renderer.getPixelRatio(),phonePOV});
@@ -504,7 +502,7 @@ function updatePOV(dt){if(!phonePOV||!povPosition)return;
  camera.position.lerp(target,povLocated?1-Math.exp(-30*dt):1);povLocated=true;
  camera.lookAt(camera.position.x+Math.sin(povYaw)*Math.cos(povPitch),camera.position.y+Math.sin(povPitch),camera.position.z+Math.cos(povYaw)*Math.cos(povPitch));
 }
-let last=performance.now(),phase=0,frames=0,frameTime=0,fps=0,worldTime=0,lastShadow=0,slowFrames=0,renderQuality=phonePOV?'mobile':'full';
+let last=performance.now(),frames=0,frameTime=0,fps=0,worldTime=0,lastShadow=0,slowFrames=0,renderQuality=phonePOV?'mobile':'full';
 const lockQuality=new URLSearchParams(location.search).get('quality')==='full';
 function adjustRenderBudget(){
  if(document.hidden||phonePOV||lockQuality)return;slowFrames=fps<28?slowFrames+1:0;
